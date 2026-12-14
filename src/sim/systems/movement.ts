@@ -1,91 +1,179 @@
 /**
- * Fighter locomotion: acceleration toward the stick direction, friction when idle, arena walls.
- * Numbers come from TUNING.fighter (SPEC Appendix A).
+ * Locomotion for every actor: steering toward the stick direction (scaled while attacking), dash
+ * velocity, knockback that decays on its own, arena walls, and separation between actors.
+ * Numbers come from TUNING and the attack data.
  */
 
 import { AXIS_MAX, type InputFrame } from '../../core/inputFrame';
-import { TUNING } from '../../content/tuning';
+import { secondsToTicks, TUNING } from '../../content/tuning';
+import { Action, ActorKind, type ActorStore } from '../actors';
+import { DASH_SPEED } from './actions';
 import type { World } from '../world';
 
-/**
- * Applies one tick of movement to every player-controlled fighter.
- * @param inputs input per player slot; a missing input means "no input this tick".
- * @param dt seconds per tick.
- */
-export function stepFighterMovement(
+const DUMMY_RETURN_TICKS = secondsToTicks(TUNING.dummy.resetS / 2);
+
+/** Steers (vx, vy) of actor i toward (tx, ty) with the given acceleration and friction. */
+function steer(
+  a: ActorStore,
+  i: number,
+  tx: number,
+  ty: number,
+  dt: number,
+  hasInput: boolean,
+): void {
+  let vx = a.vx[i];
+  let vy = a.vy[i];
+  if (hasInput) {
+    const dx = tx - vx;
+    const dy = ty - vy;
+    const dlen = Math.sqrt(dx * dx + dy * dy);
+    const maxDelta = TUNING.fighter.acceleration * dt;
+    if (dlen <= maxDelta) {
+      vx = tx;
+      vy = ty;
+    } else {
+      vx += (dx / dlen) * maxDelta;
+      vy += (dy / dlen) * maxDelta;
+    }
+  } else {
+    const speed = Math.sqrt(vx * vx + vy * vy);
+    const drop = TUNING.fighter.friction * dt;
+    if (speed <= drop) {
+      vx = 0;
+      vy = 0;
+    } else {
+      const k = (speed - drop) / speed;
+      vx *= k;
+      vy *= k;
+    }
+  }
+  a.vx[i] = vx;
+  a.vy[i] = vy;
+}
+
+function decayKnockback(a: ActorStore, i: number, dt: number): void {
+  const kx = a.kvx[i];
+  const ky = a.kvy[i];
+  if (kx === 0 && ky === 0) return;
+  const speed = Math.sqrt(kx * kx + ky * ky);
+  const drop = TUNING.knockback.decay * dt;
+  if (speed <= drop) {
+    a.kvx[i] = 0;
+    a.kvy[i] = 0;
+  } else {
+    const k = (speed - drop) / speed;
+    a.kvx[i] = kx * k;
+    a.kvy[i] = ky * k;
+  }
+}
+
+function playerInputTarget(
+  world: World,
+  slot: number,
+  i: number,
+  input: InputFrame | undefined,
+  dt: number,
+): void {
+  const a = world.actors;
+  let mx = input ? input.moveX / AXIS_MAX : 0;
+  let my = input ? input.moveY / AXIS_MAX : 0;
+  const mag = Math.sqrt(mx * mx + my * my);
+  if (mag > 1) {
+    mx /= mag;
+    my /= mag;
+  }
+  let speed = TUNING.fighter.moveSpeed;
+  switch (a.action[i]) {
+    case Action.Dash:
+      a.vx[i] = a.dashX[i] * DASH_SPEED;
+      a.vy[i] = a.dashY[i] * DASH_SPEED;
+      return;
+    case Action.Stagger:
+      steer(a, i, 0, 0, dt, false);
+      return;
+    case Action.Attack:
+      speed *= world.playerWeapon[slot].combo[a.comboStep[i]].moveScale;
+      // Lunge momentum bleeds off with friction rather than snapping to the slow attack pace.
+      steer(a, i, mx * speed, my * speed, dt, mag > 0 && speed > 0);
+      return;
+    default:
+      steer(a, i, mx * speed, my * speed, dt, mag > 0);
+  }
+}
+
+/** Pushes overlapping actors apart; planted dummies only push the other actor. */
+function separate(a: ActorStore): void {
+  for (let i = 0; i < a.highWater; i++) {
+    if (a.alive[i] !== 1) continue;
+    for (let j = i + 1; j < a.highWater; j++) {
+      if (a.alive[j] !== 1) continue;
+      const dx = a.x[j] - a.x[i];
+      const dy = a.y[j] - a.y[i];
+      const r = a.radius[i] + a.radius[j];
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= r * r) continue;
+      const d = Math.sqrt(d2);
+      const nx = d > 0 ? dx / d : 1;
+      const ny = d > 0 ? dy / d : 0;
+      const overlap = r - d;
+      const iPlanted = a.kind[i] === ActorKind.Dummy;
+      const jPlanted = a.kind[j] === ActorKind.Dummy;
+      const shareI = iPlanted && !jPlanted ? 0 : jPlanted && !iPlanted ? 1 : 0.5;
+      a.x[i] -= nx * overlap * shareI;
+      a.y[i] -= ny * overlap * shareI;
+      a.x[j] += nx * overlap * (1 - shareI);
+      a.y[j] += ny * overlap * (1 - shareI);
+    }
+  }
+}
+
+/** Applies one tick of movement to every actor. */
+export function stepMovement(
   world: World,
   inputs: readonly (InputFrame | undefined)[],
   dt: number,
 ): void {
   const a = world.actors;
-  const { moveSpeed, acceleration, friction } = TUNING.fighter;
-  const width = world.arena.width;
-  const height = world.arena.height;
-
   for (let slot = 0; slot < world.playerActor.length; slot++) {
     const i = world.playerActor[slot];
-    if (i < 0 || a.alive[i] !== 1) continue;
-    const input = inputs[slot];
+    if (i < 0 || a.alive[i] !== 1 || a.freeze[i] > 0) continue;
+    playerInputTarget(world, slot, i, inputs[slot], dt);
+  }
 
-    let vx = a.vx[i];
-    let vy = a.vy[i];
-    let mx = input ? input.moveX / AXIS_MAX : 0;
-    let my = input ? input.moveY / AXIS_MAX : 0;
-    const mag = Math.sqrt(mx * mx + my * my);
-
-    if (mag > 0) {
-      if (mag > 1) {
-        mx /= mag;
-        my /= mag;
-      }
-      // Steer the velocity toward the target velocity, limited by acceleration.
-      const dx = mx * moveSpeed - vx;
-      const dy = my * moveSpeed - vy;
-      const dlen = Math.sqrt(dx * dx + dy * dy);
-      const maxDelta = acceleration * dt;
-      if (dlen <= maxDelta) {
-        vx += dx;
-        vy += dy;
+  const width = world.arena.width;
+  const height = world.arena.height;
+  for (let i = 0; i < a.highWater; i++) {
+    if (a.alive[i] !== 1 || a.freeze[i] > 0) continue;
+    if (a.kind[i] === ActorKind.Dummy) {
+      // Drift back to the post once left alone for a moment.
+      const hx = a.homeX[i] - a.x[i];
+      const hy = a.homeY[i] - a.y[i];
+      const away = Math.sqrt(hx * hx + hy * hy);
+      if (a.sinceHit[i] > DUMMY_RETURN_TICKS && away > 1) {
+        const speed = Math.min(TUNING.dummy.homeSpeed, away * 4);
+        a.vx[i] = (hx / away) * speed;
+        a.vy[i] = (hy / away) * speed;
       } else {
-        vx += (dx / dlen) * maxDelta;
-        vy += (dy / dlen) * maxDelta;
-      }
-    } else {
-      const speed = Math.sqrt(vx * vx + vy * vy);
-      const drop = friction * dt;
-      if (speed <= drop) {
-        vx = 0;
-        vy = 0;
-      } else {
-        const k = (speed - drop) / speed;
-        vx *= k;
-        vy *= k;
+        a.vx[i] = 0;
+        a.vy[i] = 0;
       }
     }
-
-    // Integrate, then keep the fighter's circle inside the arena; walls absorb the velocity into them.
+    decayKnockback(a, i, dt);
     const r = a.radius[i];
-    let x = a.x[i] + vx * dt;
-    let y = a.y[i] + vy * dt;
-    if (x < r) {
-      x = r;
-      if (vx < 0) vx = 0;
-    } else if (x > width - r) {
-      x = width - r;
-      if (vx > 0) vx = 0;
+    let x = a.x[i] + (a.vx[i] + a.kvx[i]) * dt;
+    let y = a.y[i] + (a.vy[i] + a.kvy[i]) * dt;
+    if (x < r || x > width - r) {
+      x = x < r ? r : width - r;
+      a.vx[i] = 0;
+      a.kvx[i] = 0;
     }
-    if (y < r) {
-      y = r;
-      if (vy < 0) vy = 0;
-    } else if (y > height - r) {
-      y = height - r;
-      if (vy > 0) vy = 0;
+    if (y < r || y > height - r) {
+      y = y < r ? r : height - r;
+      a.vy[i] = 0;
+      a.kvy[i] = 0;
     }
-
     a.x[i] = x;
     a.y[i] = y;
-    a.vx[i] = vx;
-    a.vy[i] = vy;
-    if (input) a.aim[i] = input.aim & 0xffff;
   }
+  separate(a);
 }

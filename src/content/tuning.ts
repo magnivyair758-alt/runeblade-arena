@@ -36,6 +36,18 @@ export interface InputTuning {
   readonly mouseWakePx: number;
 }
 
+export interface DummyTuning {
+  readonly radius: number;
+  readonly hp: number;
+  readonly poise: number;
+  /** Seconds without hits before health and poise refill. */
+  readonly resetS: number;
+  /** Speed at which a knocked-away dummy drifts back to its post, units/s. */
+  readonly homeSpeed: number;
+  /** Share of knockback a dummy takes (it is planted in the ground). */
+  readonly knockbackScale: number;
+}
+
 export interface Tuning {
   readonly worldScale: number;
   readonly simHz: number;
@@ -49,7 +61,12 @@ export interface Tuning {
   };
   readonly inputBufferMs: number;
   readonly knockback: { readonly light: number; readonly heavy: number; readonly decay: number };
-  readonly poise: { readonly max: number; readonly regenDelayS: number };
+  readonly poise: {
+    readonly max: number;
+    readonly regenDelayS: number;
+    /** Seconds a broken-poise target stays staggered. */
+    readonly staggerS: number;
+  };
   readonly hitStopMs: {
     readonly light: number;
     readonly heavy: number;
@@ -72,7 +89,13 @@ export interface Tuning {
     readonly perDamageDealt: number;
     readonly perDamageTaken: number;
   };
-  readonly aimAssist: { readonly gamepadConeDeg: number; readonly touchSmartConeDeg: number };
+  readonly aimAssist: {
+    readonly gamepadConeDeg: number;
+    readonly touchSmartConeDeg: number;
+    /** Farthest target the assists consider, world units. */
+    readonly rangeUnits: number;
+  };
+  readonly dummy: DummyTuning;
   readonly camera: {
     /** Share of the distance toward the aim point the camera leads by. */
     readonly lookAhead: number;
@@ -95,12 +118,13 @@ export const TUNING: Tuning = {
   dash: { distance: 170, durationS: 0.16, invulnerableS: 0.12, cooldownS: 0.9 },
   inputBufferMs: 120,
   knockback: { light: 140, heavy: 420, decay: 1800 },
-  poise: { max: 30, regenDelayS: 1.5 },
+  poise: { max: 30, regenDelayS: 1.5, staggerS: 0.45 },
   hitStopMs: { light: 50, heavy: 90, kill: 140, reaction: 110 },
   shakeTrauma: { light: 0.15, heavy: 0.35, explosion: 0.5, bossSlam: 0.7 },
   projectileSpeed: { min: 650, max: 900, fireball: 700 },
   ultimate: { max: 100, perDamageDealt: 1 / 10, perDamageTaken: 1 / 12 },
-  aimAssist: { gamepadConeDeg: 12, touchSmartConeDeg: 70 },
+  aimAssist: { gamepadConeDeg: 12, touchSmartConeDeg: 70, rangeUnits: 460 },
+  dummy: { radius: 28, hp: 400, poise: 30, resetS: 2, homeSpeed: 90, knockbackScale: 0.6 },
   camera: { lookAhead: 0.12, followOmega: 9, lookAheadMax: 160 },
   coopRevive: { holdS: 2, dropOutS: 15 },
   versusRound: { durationS: 90 },
@@ -121,3 +145,13 @@ export const TUNING: Tuning = {
 export const TICK_S = 1 / TUNING.simHz;
 /** Milliseconds per simulation tick. */
 export const TICK_MS = 1000 / TUNING.simHz;
+
+/** Whole simulation ticks in a duration given in seconds (rounded to the nearest tick). */
+export function secondsToTicks(seconds: number): number {
+  return Math.round(seconds * TUNING.simHz);
+}
+
+/** Whole simulation ticks in a duration given in milliseconds. */
+export function msToTicks(ms: number): number {
+  return Math.round((ms * TUNING.simHz) / 1000);
+}

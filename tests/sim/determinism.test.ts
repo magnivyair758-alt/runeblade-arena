@@ -4,12 +4,14 @@ import { createInputFrame, type InputFrame } from '../../src/core/inputFrame';
 import { Rng } from '../../src/core/rng';
 import { hashWorld } from '../../src/sim/hash';
 import { stepWorld } from '../../src/sim/step';
-import { spawnPlayerFighter, World } from '../../src/sim/world';
+import { spawnDummy, spawnPlayerFighter, World } from '../../src/sim/world';
 
 /** Plays a scripted match: inputs come from their own seeded generator, like a bot would. */
 function run(seed: number, inputSeed: number, ticks: number): number[] {
   const world = new World({ seed, arena: TRAINING_SANCTUM });
   for (let slot = 0; slot < 4; slot++) spawnPlayerFighter(world, slot);
+  spawnDummy(world, 1200, 600);
+  spawnDummy(world, 1000, 760);
   const script = new Rng(inputSeed);
   const inputs: InputFrame[] = [0, 1, 2, 3].map(() => createInputFrame());
   const checkpoints: number[] = [];
@@ -20,6 +22,8 @@ function run(seed: number, inputSeed: number, ticks: number): number[] {
         input.moveY = script.int(255) - 127;
         input.aim = script.int(65536);
       }
+      // Attack and dash presses exercise combos, cancels, hits, hit-stop and knockback.
+      input.buttons = script.chance(0.12) ? 1 << script.int(3) : 0;
       input.tick = world.tick;
     }
     // World randomness must also be part of the state.

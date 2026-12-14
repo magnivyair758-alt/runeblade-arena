@@ -30,15 +30,11 @@ function hashU32(h: number, value: number): number {
 export function hashWorld(world: World): number {
   let h = FNV_OFFSET;
   h = hashU32(h, world.tick);
+  h = hashU32(h, world.hitStop);
   for (const word of world.rng.getState()) h = hashU32(h, word);
   for (const view of world.actors.byteViews()) h = hashBytes(h, view);
-  h = hashBytes(
-    h,
-    new Uint8Array(
-      world.playerActor.buffer,
-      world.playerActor.byteOffset,
-      world.playerActor.byteLength,
-    ),
-  );
+  for (const slots of [world.playerActor, world.prevButtons, world.buffered, world.bufferExpires]) {
+    h = hashBytes(h, new Uint8Array(slots.buffer, slots.byteOffset, slots.byteLength));
+  }
   return h >>> 0;
 }
