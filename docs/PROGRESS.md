@@ -49,3 +49,8 @@ and Dash buttons. Done when hitting the dummy feels punchy within 10 seconds and
 - The decorative border is plain; it gets carved ornament in the Phase 4 art pass.
 - Floor tiles are regular; Phase 4 adds per-biome materials, decals and the light map.
 - PWA, offline and install flow arrive in Phase 8; audio in Phase 1.
+- Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
+  in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
+  draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.
+- A private preview page of this build exists (CSP-safe preview mode); GitHub Pages replaces it
+  once a repository is set up.

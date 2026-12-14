@@ -95,6 +95,12 @@ Each entry: the decision, the options considered and the reason. Newest last.
 - Phase 0 has almost no text. Rubik, Cinzel and Frank Ruhl Libre (OFL, self-hosted) arrive with the
   menus in Phase 5, subset to Latin and Hebrew.
 
+## D-017 Renderer fallback order (Phase 0)
+
+- `preference: 'webgl'` lets PixiJS fall back to WebGPU, then Canvas 2D, instead of failing. The
+  Canvas fallback keeps the game playable on rare devices without WebGL, at reduced effects
+  (no filters or meshes). Verified in Phase 0 in a viewer with WebGL disabled.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,
