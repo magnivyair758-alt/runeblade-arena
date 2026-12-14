@@ -8,17 +8,20 @@ import { Sprite, type Texture } from 'pixi.js';
 import { TEAM_STYLES } from '../config/colors';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../config/constants';
 import type { QualityTier } from '../config/quality';
+import { UI_FONT } from '../config/fonts';
+import { Element } from '../content/elements';
 import { TUNING } from '../content/tuning';
 import { angleToRadians } from '../core/dmath';
 import type { TouchJoystick } from '../input/touchJoystick';
 import type { InputDevice } from '../input/types';
-import { Action, ActorKind } from '../sim/actors';
+import { ActorKind } from '../sim/actors';
 import { EventFlag, SimEventType, type SimEvent } from '../sim/events';
 import type { World } from '../sim/world';
 import { AmbientMotes } from './ambient';
 import { bakeDummy } from './bake/dummy';
 import { bakeArenaFloor } from './bake/floor';
 import { bakeFx, type FxAtlas } from './bake/fx';
+import { bakeSpellArt, type SpellArt } from './bake/spellArt';
 import { bakeSprites, type SpriteAtlas } from './bake/sprites';
 import { Camera } from './camera';
 import { DummyView } from './dummyView';
@@ -27,8 +30,11 @@ import { ScreenFrame } from './frame';
 import { DamageNumbers } from './fx/damageNumbers';
 import { FxDirector } from './fx/effects';
 import { InterpolationBuffer } from './interpolation';
+import { fillPose } from './pose';
 import type { RenderApp } from './renderApp';
 import { Shake } from './shake';
+import { SpellHud, type SpellHudState } from './spellHud';
+import { SpellPresenter, type AimState } from './spellPresenter';
 import { TouchHud, type TouchButtonsView } from './touchHud';
 import { createViewportFit, fitView } from './viewport';
 
@@ -47,6 +53,10 @@ export interface FrameContext {
   buttons: TouchButtonsView;
   /** Mouse position in CSS px when the mouse is the aiming device, else null. */
   mouse: ScreenPoint | null;
+  /** Spell bar or spell buttons. */
+  hud: SpellHudState;
+  /** Touch spell aiming, for the ground indicator. */
+  aim: AimState | null;
 }
 
 /** Look-ahead distance used when the aim has no point (stick, touch), in world units. */
@@ -62,6 +72,14 @@ export class GameRenderer {
   readonly atlas: SpriteAtlas;
   readonly fx: FxAtlas;
   readonly effects: FxDirector;
+  readonly spellArt: SpellArt;
+  readonly spells: SpellPresenter;
+  private readonly spellHud: SpellHud;
+  /** Weapon each fighter view shows, to swap blade and staff when the loadout changes. */
+  private readonly shownWeapon: string[];
+  /** Interpolated feet of each fighter this frame (reused objects) and whether it is present. */
+  private readonly fighterFeet: { x: number; y: number }[];
+  private readonly feetShown: boolean[];
   /** Player slot whose fighter the camera follows. */
   localSlot = 0;
   /** Called when a fighter's foot lands, with its screen x in CSS px (footstep sounds). */
@@ -95,6 +113,8 @@ export class GameRenderer {
     swingTicks: 0,
     comboStep: 0,
     dashing: false,
+    recoil: 0,
+    castGlow: 0,
   };
   private readonly swingTiming = { startup: 0, active: 0, recovery: 0, heavy: false };
 
@@ -134,11 +154,26 @@ export class GameRenderer {
     this.frame = new ScreenFrame(layers.screen, this.atlas.vignette);
     this.touchHud = new TouchHud(this.atlas, this.fx, layers.hud);
     this.interpolation = new InterpolationBuffer(world.actors.capacity);
+    this.spellArt = bakeSpellArt();
+    this.spells = new SpellPresenter(
+      world,
+      layers,
+      this.fx,
+      this.spellArt,
+      this.atlas.softDot,
+      tier,
+      this.shake,
+      UI_FONT,
+    );
+    this.spellHud = new SpellHud(layers.hud, this.atlas.softDot, UI_FONT);
+    this.shownWeapon = Array.from({ length: world.playerActor.length }, () => '');
+    this.fighterFeet = Array.from({ length: world.playerActor.length }, () => ({ x: 0, y: 0 }));
+    this.feetShown = Array.from({ length: world.playerActor.length }, () => false);
   }
 
   /** Live particles across all effect systems (debug overlay, tests). */
   get particleCount(): number {
-    return this.effects.particleCount;
+    return this.effects.particleCount + this.spells.particleCount;
   }
 
   /** Fits the view to a new screen size (CSS px). */
@@ -165,25 +200,37 @@ export class GameRenderer {
         const weapon = this.world.playerWeapon[a.team[e.actor]] as
           (typeof this.world.playerWeapon)[number] | undefined;
         const attack = weapon?.combo[e.amount];
+        // Bolts show their own projectile; only blades leave a smear.
+        if (attack && attack.shape.kind === 'bolt') break;
         const radians = angleToRadians(e.angle);
         this.effects.swing(e.x, e.y - SWING_HEIGHT, radians, e.amount, attack?.heavy ?? false);
         break;
       }
-      case SimEventType.Hit:
-        this.effects.impact(
-          e.x,
-          e.y - SWING_HEIGHT,
-          angleToRadians(e.angle),
-          heavy,
-          (e.flags & EventFlag.Kill) !== 0,
-        );
-        this.numbers.show(e.target, e.amount, a.x[e.target], a.y[e.target] - 96, heavy);
-        this.dummies[e.target]?.hit(angleToRadians(e.angle), heavy);
+      case SimEventType.Hit: {
+        const physical = e.element === Element.Physical || e.element === Element.Arcane;
+        if (physical) {
+          this.effects.impact(
+            e.x,
+            e.y - SWING_HEIGHT,
+            angleToRadians(e.angle),
+            heavy,
+            (e.flags & EventFlag.Kill) !== 0,
+          );
+        }
+        const tint = SpellPresenter.numberTint(e.element, heavy);
+        this.numbers.show(e.target, e.amount, a.x[e.target], a.y[e.target] - 96, heavy, tint);
+        this.dummies[e.target]?.hit(angleToRadians(e.angle), heavy || !physical);
+        this.spells.handleEvent(e);
+        break;
+      }
+      case SimEventType.Dot:
+        this.numbers.show(e.target, e.amount, a.x[e.target], a.y[e.target] - 96, false, 0xffa25a);
         break;
       case SimEventType.DashStart:
         this.effects.dash(e.x, e.y, angleToRadians(e.angle));
         break;
       default:
+        this.spells.handleEvent(e);
         break;
     }
   }
@@ -193,7 +240,7 @@ export class GameRenderer {
     const dtS = Math.min(0.1, ctx.frameMs / 1000);
     const timeS = ctx.nowMs / 1000;
     this.drawFighters(ctx, timeS, dtS);
-    this.drawDummies(ctx.alpha, dtS);
+    this.drawDummies(ctx.alpha, timeS, dtS);
     if (this.fighters[this.localSlot]) this.updateCamera(ctx, dtS);
     this.shake.update(dtS);
     this.applyCamera();
@@ -201,7 +248,16 @@ export class GameRenderer {
     this.sigil.alpha = 0.62 + 0.14 * Math.sin(timeS * 1.3);
     this.motes.update(timeS, dtS);
     this.effects.update(dtS);
+    this.spells.draw(
+      ctx.alpha,
+      timeS,
+      dtS,
+      this.feetOf,
+      this.localSlot,
+      ctx.device === 'touch' ? ctx.aim : null,
+    );
     this.numbers.update(dtS);
+    this.spellHud.update(ctx.hud, this.fit.screenW, this.fit.screenH, dtS);
     this.touchHud.update(
       ctx.joystick,
       ctx.buttons,
@@ -212,6 +268,9 @@ export class GameRenderer {
       this.fit.screenH,
     );
   }
+
+  private readonly feetOf = (slot: number): { x: number; y: number } | null =>
+    this.feetShown[slot] ? this.fighterFeet[slot] : null;
 
   /** Screen position (CSS px) of the local fighter's orb: the origin of mouse aiming. */
   localAimOrigin(out: ScreenPoint): ScreenPoint | null {
@@ -240,6 +299,7 @@ export class GameRenderer {
     for (let slot = 0; slot < this.fighters.length; slot++) {
       const i = this.world.playerActor[slot];
       let view = this.fighters[slot];
+      this.feetShown[slot] = false;
       if (i < 0 || a.alive[i] !== 1) {
         if (view) {
           view.destroy();
@@ -255,10 +315,21 @@ export class GameRenderer {
         );
         this.fighters[slot] = view;
       }
+      const weapon = this.world.playerWeapon[slot];
+      if (this.shownWeapon[slot] !== weapon.id) {
+        this.shownWeapon[slot] = weapon.id;
+        view.setWeapon(
+          weapon.combo[0].shape.kind === 'bolt' ? this.spellArt.staff : null,
+          this.atlas.blade,
+        );
+      }
       const x = this.interpolation.x(a, i, ctx.alpha);
       const y = this.interpolation.y(a, i, ctx.alpha);
-      this.fillPose(slot, i, x, y, timeS, dtS, ctx.alpha);
+      fillPose(this.world, slot, i, x, y, timeS, dtS, ctx.alpha, this.pose, this.swingTiming);
       view.update(this.pose);
+      this.fighterFeet[slot].x = x;
+      this.fighterFeet[slot].y = y;
+      this.feetShown[slot] = true;
       if (view.stepped) {
         this.effects.footstep(x, y);
         if (this.onFootstep) this.onFootstep(this.worldToScreen(x, y, this.scratch).x);
@@ -272,7 +343,7 @@ export class GameRenderer {
     }
   }
 
-  private drawDummies(alpha: number, dtS: number): void {
+  private drawDummies(alpha: number, timeS: number, dtS: number): void {
     const a = this.world.actors;
     for (let i = 0; i < a.highWater; i++) {
       let view = this.dummies[i];
@@ -284,46 +355,18 @@ export class GameRenderer {
         continue;
       }
       if (!view) {
-        view = new DummyView(this.dummyTexture, this.atlas.shadow, this.render.layers);
+        view = new DummyView(
+          this.dummyTexture,
+          this.atlas.shadow,
+          this.render.layers,
+          this.spellArt.iceShell,
+        );
         this.dummies[i] = view;
       }
-      view.update(this.interpolation.x(a, i, alpha), this.interpolation.y(a, i, alpha), dtS);
-    }
-  }
-
-  private fillPose(
-    slot: number,
-    i: number,
-    x: number,
-    y: number,
-    timeS: number,
-    dtS: number,
-    alpha: number,
-  ): void {
-    const a = this.world.actors;
-    const p = this.pose;
-    p.x = x;
-    p.y = y;
-    p.vx = a.vx[i];
-    p.vy = a.vy[i];
-    p.aim = angleToRadians(a.aim[i]);
-    p.timeS = timeS;
-    p.dtS = dtS;
-    p.dashing = a.action[i] === Action.Dash;
-    p.swing = null;
-    if (a.action[i] === Action.Attack) {
-      const attack = this.world.playerWeapon[slot].combo[a.comboStep[i]];
-      const t = this.swingTiming;
-      t.startup = attack.startup;
-      t.active = attack.active;
-      t.recovery = attack.recovery;
-      t.heavy = attack.heavy;
-      p.swing = t;
-      p.swingAim = angleToRadians(a.actionAim[i]);
-      // Frozen during hit-stop, the swing holds its pose instead of sliding on.
-      const frozen = this.world.hitStop > 0 || a.freeze[i] > 0;
-      p.swingTicks = a.actionTick[i] + (frozen ? 0 : alpha);
-      p.comboStep = a.comboStep[i];
+      const x = this.interpolation.x(a, i, alpha);
+      const y = this.interpolation.y(a, i, alpha);
+      this.spells.dressDummy(view, a, i, x, y, this.world.hitStop > 0, timeS, dtS);
+      view.update(x, y, dtS);
     }
   }
 

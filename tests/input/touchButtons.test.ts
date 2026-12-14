@@ -83,3 +83,65 @@ describe('assistedAim', () => {
     );
   });
 });
+
+describe('touch spell buttons (SPEC §10.3)', () => {
+  const make = (): TouchButtons => {
+    const b = new TouchButtons();
+    b.layout(915, 412, 0, 0);
+    return b;
+  };
+
+  it('do not overlap each other or the attack, dash and ultimate buttons', () => {
+    const b = make();
+    const all = [b.attack, b.dash, b.ultimate, ...b.spells];
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const d = Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y);
+        expect(d).toBeGreaterThan(all[i].r + all[j].r);
+      }
+    }
+    for (const s of all) expect(s.y - s.r).toBeGreaterThan(0);
+  });
+
+  it('a tap casts on release with auto-aim', () => {
+    const b = make();
+    const s = b.spells[1];
+    b.down(5, s.x, s.y);
+    expect(b.bits() & Button.Spell2).toBe(0);
+    b.up(5);
+    expect(b.bits() & Button.Spell2).toBe(Button.Spell2);
+    expect(Number.isNaN(b.takeSpellRelease())).toBe(true);
+    expect(b.bits() & Button.Spell2).toBe(0);
+  });
+
+  it('a drag aims the spell and casts toward the drag on release', () => {
+    const b = make();
+    const s = b.spells[0];
+    b.down(5, s.x, s.y);
+    b.move(5, s.x - 60, s.y);
+    expect(b.aimingSpell).toBe(0);
+    expect(b.spellAim).toBeCloseTo(Math.PI, 5);
+    b.up(5);
+    expect(b.bits() & Button.Spell1).toBe(Button.Spell1);
+    expect(b.takeSpellRelease()).toBeCloseTo(Math.PI, 5);
+  });
+
+  it('releasing over the cancel zone cancels the spell', () => {
+    const b = make();
+    const s = b.spells[2];
+    b.down(5, s.x, s.y);
+    b.move(5, b.cancelZone.x, b.cancelZone.y);
+    expect(b.cancelHover).toBe(true);
+    b.up(5);
+    expect(b.bits()).toBe(0);
+    expect(b.aimingSpell).toBe(-1);
+  });
+
+  it('the ultimate is held like a button', () => {
+    const b = make();
+    b.down(9, b.ultimate.x, b.ultimate.y);
+    expect(b.bits() & Button.Ultimate).toBe(Button.Ultimate);
+    b.up(9);
+    expect(b.bits()).toBe(0);
+  });
+});

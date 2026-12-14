@@ -88,6 +88,16 @@ export interface Tuning {
     readonly max: number;
     readonly perDamageDealt: number;
     readonly perDamageTaken: number;
+    /** Meter gained per second in Training, so the ultimate can be tried at once. */
+    readonly trainingFillPerS: number;
+  };
+  readonly training: {
+    /** Seconds before used-up oil and burnt grass come back. */
+    readonly propRegrowS: number;
+  };
+  readonly cast: {
+    /** Share of move speed kept while casting. */
+    readonly moveScale: number;
   };
   readonly aimAssist: {
     readonly gamepadConeDeg: number;
@@ -122,7 +132,9 @@ export const TUNING: Tuning = {
   hitStopMs: { light: 50, heavy: 90, kill: 140, reaction: 110 },
   shakeTrauma: { light: 0.15, heavy: 0.35, explosion: 0.5, bossSlam: 0.7 },
   projectileSpeed: { min: 650, max: 900, fireball: 700 },
-  ultimate: { max: 100, perDamageDealt: 1 / 10, perDamageTaken: 1 / 12 },
+  ultimate: { max: 100, perDamageDealt: 1 / 10, perDamageTaken: 1 / 12, trainingFillPerS: 25 },
+  training: { propRegrowS: 8 },
+  cast: { moveScale: 0.35 },
   aimAssist: { gamepadConeDeg: 12, touchSmartConeDeg: 70, rangeUnits: 460 },
   dummy: { radius: 28, hp: 400, poise: 30, resetS: 2, homeSpeed: 90, knockbackScale: 0.6 },
   camera: { lookAhead: 0.12, followOmega: 9, lookAheadMax: 160 },

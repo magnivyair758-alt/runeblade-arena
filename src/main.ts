@@ -25,7 +25,10 @@ import { GameRenderer, type ScreenPoint } from './render/gameRenderer';
 import { createRenderApp, type RenderApp } from './render/renderApp';
 import { createViewportFit, fitView } from './render/viewport';
 import { stepWorld } from './sim/step';
-import { spawnDummy, spawnPlayerFighter, World } from './sim/world';
+import { setLoadout, spawnArenaDummies, spawnPlayerFighter, World } from './sim/world';
+import { TRAINING_LOADOUTS } from './content/loadouts';
+import { createHudState, updateHudState } from './ui/hudState';
+import { LoadoutButton } from './ui/loadoutButton';
 import { detectLanguage, setLanguage } from './ui/i18n';
 import { Shell } from './ui/shell';
 import { UpdateButton } from './ui/updateButton';
@@ -102,16 +105,19 @@ async function boot(): Promise<void> {
     void updateButton.checkQuietly();
   }
 
-  const world = new World({ seed: SANDBOX_SEED, arena: TRAINING_SANCTUM });
-  const fighter = spawnPlayerFighter(world, 0);
-  // Training dummies in a loose arc ahead of the spawn point.
-  for (const [dx, dy] of [
-    [300, 0],
-    [250, -170],
-    [250, 170],
-  ] as const) {
-    spawnDummy(world, world.actors.x[fighter] + dx, world.actors.y[fighter] + dy);
-  }
+  const world = new World({ seed: SANDBOX_SEED, arena: TRAINING_SANCTUM, training: true });
+  spawnPlayerFighter(world, 0);
+  spawnArenaDummies(world);
+  const loadoutButton = new LoadoutButton(
+    TRAINING_LOADOUTS,
+    (loadout) => {
+      setLoadout(world, 0, loadout);
+    },
+    () => {
+      audio.play('uiClick');
+    },
+  );
+  shell.addCornerButton(loadoutButton.element);
   const game = new GameRenderer(render, world, floorResolution(render.resolution), tier);
   const aimTargets = createAimTargets(world.actors.capacity);
 
@@ -148,6 +154,7 @@ async function boot(): Promise<void> {
     sounds.footstep(((screenX / Math.max(1, game.fit.screenW)) * 2 - 1) * 0.7);
   };
   const dashCooldownTicks = secondsToTicks(TUNING.dash.cooldownS);
+  const hud = createHudState(input.touch.buttons);
 
   /** Positions of everything the local fighter can target, for smart aim and aim assist. */
   const refreshAimTargets = (): void => {
@@ -207,6 +214,15 @@ async function boot(): Promise<void> {
       const me = world.playerActor[0];
       input.touch.buttons.dashCooldown =
         me >= 0 ? world.actors.dashCooldown[me] / dashCooldownTicks : 0;
+      updateHudState(
+        hud,
+        world,
+        0,
+        input.activeDevice,
+        input.touch.buttons,
+        game.spellArt,
+        insets.bottom,
+      );
       game.draw({
         alpha,
         nowMs: now,
@@ -215,6 +231,8 @@ async function boot(): Promise<void> {
         joystick: input.touch.joystick,
         buttons: input.touch.buttons,
         mouse: useMouse ? mouse : null,
+        hud,
+        aim: input.touch.buttons,
       });
       render.app.render();
       const moving = frames[0].moveX !== 0 || frames[0].moveY !== 0;
@@ -256,6 +274,7 @@ async function boot(): Promise<void> {
       device,
       shell,
       audio,
+      loadoutButton,
     });
   }
   document.documentElement.dataset.ready = 'true';

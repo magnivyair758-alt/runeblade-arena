@@ -4,6 +4,8 @@
  * Numbers come from TUNING and the attack data.
  */
 
+import { BLADE_TEMPEST } from '../../content/spells';
+import { STATUS } from '../../content/statuses';
 import { AXIS_MAX, type InputFrame } from '../../core/inputFrame';
 import { secondsToTicks, TUNING } from '../../content/tuning';
 import { Action, ActorKind, type ActorStore } from '../actors';
@@ -83,6 +85,13 @@ function playerInputTarget(
     my /= mag;
   }
   let speed = TUNING.fighter.moveSpeed;
+  if (a.disabled(i) || a.rooted[i] > 0) {
+    // Frozen, shocked and rooted fighters stand still (knockback still moves them).
+    steer(a, i, 0, 0, dt, false);
+    return;
+  }
+  if (a.chilled[i] > 0) speed *= 1 - STATUS.chilled.slow;
+  if (world.tempest[slot] > 0) speed *= 1 + BLADE_TEMPEST.moveBonus;
   switch (a.action[i]) {
     case Action.Dash:
       a.vx[i] = a.dashX[i] * DASH_SPEED;
@@ -90,6 +99,10 @@ function playerInputTarget(
       return;
     case Action.Stagger:
       steer(a, i, 0, 0, dt, false);
+      return;
+    case Action.Cast:
+      speed *= TUNING.cast.moveScale;
+      steer(a, i, mx * speed, my * speed, dt, mag > 0);
       return;
     case Action.Attack:
       speed *= world.playerWeapon[slot].combo[a.comboStep[i]].moveScale;

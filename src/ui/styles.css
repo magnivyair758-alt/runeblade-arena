@@ -367,3 +367,13 @@ kbd,
 .hint[data-device='touch'][hidden] {
   transform: translateY(-12px);
 }
+
+/* The spell bar sits at the bottom on keyboard and gamepad: hints move above it. */
+.hint:not([data-device='touch']) {
+  bottom: calc(var(--safe-bottom) + 100px);
+}
+
+.loadout-chip {
+  font-size: 14px;
+  white-space: nowrap;
+}

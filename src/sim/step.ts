@@ -3,13 +3,20 @@
  */
 
 import type { InputFrame } from '../core/inputFrame';
-import { TICK_S } from '../content/tuning';
+import { Action } from './actors';
+import { TICK_S, TUNING } from '../content/tuning';
 import { stepActions } from './systems/actions';
 import { stepHits } from './systems/hits';
 import { holdBuffers, readIntents } from './systems/intent';
 import { stepMovement } from './systems/movement';
+import { stepProjectiles } from './systems/projectiles';
+import { stepTempest } from './systems/spells';
+import { stepStatuses } from './systems/statuses';
 import { stepFreeze, stepUpkeep } from './systems/upkeep';
+import { stepZones } from './systems/zones';
 import type { World } from './world';
+
+const TRAINING_FILL = TUNING.ultimate.trainingFillPerS * TICK_S;
 
 /**
  * Advances the world by one tick.
@@ -25,10 +32,30 @@ export function stepWorld(world: World, inputs: readonly (InputFrame | undefined
     world.tick++;
     return;
   }
+  // Casts resolve in stepActions and need current positions in the grid.
+  world.grid.rebuild(world.actors);
   stepFreeze(world);
   stepActions(world, inputs);
   stepMovement(world, inputs, TICK_S);
   stepHits(world);
+  stepProjectiles(world);
+  stepTempest(world);
+  stepZones(world);
+  stepStatuses(world);
   stepUpkeep(world);
+  if (world.training) {
+    const a = world.actors;
+    for (let slot = 0; slot < world.ultimate.length; slot++) {
+      const i = world.playerActor[slot];
+      // No refill while the ultimate is being cast or is running.
+      const castingUltimate =
+        i >= 0 &&
+        a.action[i] === Action.Cast &&
+        a.castSpell[i] === world.playerLoadout[slot].ultimate.id;
+      if (i >= 0 && world.tempest[slot] === 0 && !castingUltimate) {
+        world.ultimate[slot] = Math.min(TUNING.ultimate.max, world.ultimate[slot] + TRAINING_FILL);
+      }
+    }
+  }
   world.tick++;
 }

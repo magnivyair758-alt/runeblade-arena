@@ -6,7 +6,8 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { bakeTexture, createBakeCanvas, radialFill, type BakeCanvas } from './canvas';
 
-export type ParticleFrame = 'dot' | 'spark' | 'star' | 'smoke' | 'chip';
+export type ParticleFrame =
+  'dot' | 'spark' | 'star' | 'smoke' | 'chip' | 'flame' | 'shard' | 'drop';
 
 export interface FxAtlas {
   readonly particles: Readonly<Record<ParticleFrame, Texture>>;
@@ -26,10 +27,13 @@ const FRAMES: Readonly<Record<ParticleFrame, readonly [number, number, number, n
   smoke: [64, 0, 48, 48],
   spark: [0, 48, 64, 16],
   chip: [112, 0, 16, 16],
+  flame: [0, 64, 24, 32],
+  shard: [24, 64, 16, 32],
+  drop: [40, 64, 16, 24],
 };
 
 function particleAtlas(): Record<ParticleFrame, Texture> {
-  const b = createBakeCanvas(128, 64, 2);
+  const b = createBakeCanvas(128, 96, 2);
   const { ctx } = b;
   radialFill(b, 16, 16, 16, [
     [0, 'rgba(255,255,255,1)'],
@@ -82,6 +86,46 @@ function particleAtlas(): Record<ParticleFrame, Texture> {
   ctx.lineTo(127, 9);
   ctx.lineTo(118, 15);
   ctx.closePath();
+  ctx.fill();
+
+  // Flame tongue: soft teardrop, bright at the base, pointing up (-y).
+  const flame = ctx.createRadialGradient(12, 86, 1, 12, 82, 14);
+  flame.addColorStop(0, 'rgba(255,255,255,1)');
+  flame.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  flame.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = flame;
+  ctx.beginPath();
+  ctx.moveTo(12, 65);
+  ctx.bezierCurveTo(20, 76, 23, 84, 21, 89);
+  ctx.bezierCurveTo(19, 95, 5, 95, 3, 89);
+  ctx.bezierCurveTo(1, 84, 4, 76, 12, 65);
+  ctx.fill();
+  // Ice shard: a hard-edged crystal with a bright facet.
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath();
+  ctx.moveTo(32, 65);
+  ctx.lineTo(38, 78);
+  ctx.lineTo(32, 95);
+  ctx.lineTo(26, 78);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,1)';
+  ctx.beginPath();
+  ctx.moveTo(32, 65);
+  ctx.lineTo(35, 78);
+  ctx.lineTo(32, 95);
+  ctx.closePath();
+  ctx.fill();
+  // Water droplet.
+  const drop = ctx.createRadialGradient(47, 81, 1, 48, 80, 7);
+  drop.addColorStop(0, 'rgba(255,255,255,1)');
+  drop.addColorStop(1, 'rgba(255,255,255,0.35)');
+  ctx.fillStyle = drop;
+  ctx.beginPath();
+  ctx.moveTo(48, 66);
+  ctx.bezierCurveTo(52, 74, 55, 78, 54, 82);
+  ctx.bezierCurveTo(53, 88, 43, 88, 42, 82);
+  ctx.bezierCurveTo(41, 78, 44, 74, 48, 66);
   ctx.fill();
 
   const atlas = bakeTexture(b, 'particles');

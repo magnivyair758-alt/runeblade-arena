@@ -7,6 +7,9 @@
 import { Rng } from '../core/rng';
 import { normalize } from './synth';
 import { RECIPES, type BusId, type Recipe, type SoundId } from './recipes';
+import { SPELL_RECIPES } from './spellRecipes';
+
+const ALL_RECIPES: readonly Recipe[] = [...RECIPES, ...SPELL_RECIPES];
 
 const SAMPLE_RATE = 44100;
 const MAX_VOICES = 32;
@@ -42,7 +45,7 @@ export class AudioEngine {
   private muted = false;
 
   constructor() {
-    for (const r of RECIPES) this.recipes.set(r.id, r);
+    for (const r of ALL_RECIPES) this.recipes.set(r.id, r);
   }
 
   /** True once sounds are rendered and a gesture has started the context. */
@@ -56,7 +59,7 @@ export class AudioEngine {
    */
   async renderAll(): Promise<void> {
     if (typeof OfflineAudioContext === 'undefined') return;
-    for (const recipe of RECIPES) {
+    for (const recipe of ALL_RECIPES) {
       const variants: AudioBuffer[] = [];
       for (let v = 0; v < recipe.variants; v++) {
         const ctx = new OfflineAudioContext(

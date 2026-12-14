@@ -15,6 +15,38 @@ export const SimEventType = {
   Stagger: 4,
   /** A target ran out of health (target); training dummies reform at once. */
   Break: 5,
+  /** A spell, skill or ultimate started its cast (actor, amount = spell id, angle = aim). */
+  Cast: 6,
+  /** A spell took effect (actor, amount = spell id, x/y = where, angle = aim). */
+  SpellEffect: 7,
+  /** An explosion (x/y, amount = radius, element). */
+  Explosion: 8,
+  /** A ring burst around a point (x/y, amount = radius, element): Frost Nova, Mana Burst. */
+  Nova: 9,
+  /** A lightning arc from x/y to x2/y2 (actor = source, target). */
+  Bolt: 10,
+  /** A blink from x/y to x2/y2 (actor). */
+  Blink: 11,
+  /** An element reaction (target, x/y, amount = reaction id). */
+  Reaction: 12,
+  /** A projectile ended (x/y, amount = projectile kind, element; flags Heavy if it exploded). */
+  ProjectileEnd: 13,
+  /** Damage over time ticked (target, amount, element). */
+  Dot: 14,
+  /** A status took hold on a target (target, amount = Status id). */
+  Status: 15,
+} as const;
+
+/** Status ids for Status events and presentation. */
+export const Status = {
+  Burning: 1,
+  Chilled: 2,
+  Frozen: 3,
+  Shocked: 4,
+  Wet: 5,
+  Oiled: 6,
+  Rooted: 7,
+  Shielded: 8,
 } as const;
 
 export type SimEventTypeId = (typeof SimEventType)[keyof typeof SimEventType];
@@ -24,6 +56,10 @@ export const EventFlag = {
   Kill: 2,
   Stagger: 4,
   Finisher: 8,
+  /** The hit came from a reaction (shatter shards, ignition blast, conduction chain). */
+  Reaction: 16,
+  /** Damage was absorbed by a shield. */
+  Shielded: 32,
 } as const;
 
 export interface SimEvent {
@@ -33,6 +69,11 @@ export interface SimEvent {
   target: number;
   x: number;
   y: number;
+  /** Second point (bolts, blinks). */
+  x2: number;
+  y2: number;
+  /** Element of the hit, explosion or effect (content/elements). */
+  element: number;
   /** Direction in angle units. */
   angle: number;
   /** Damage, combo step or other amount. */
@@ -53,6 +94,9 @@ export class SimEventQueue {
         target: -1,
         x: 0,
         y: 0,
+        x2: 0,
+        y2: 0,
+        element: 0,
         angle: 0,
         amount: 0,
         flags: 0,
@@ -70,6 +114,9 @@ export class SimEventQueue {
     e.target = -1;
     e.x = 0;
     e.y = 0;
+    e.x2 = 0;
+    e.y2 = 0;
+    e.element = 0;
     e.angle = 0;
     e.amount = 0;
     e.flags = 0;

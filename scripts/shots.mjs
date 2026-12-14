@@ -134,6 +134,127 @@ try {
     await ctx.close();
   }
 
+  // Spells and reactions at 1080p (Phase 2). Each scene: loadout, place, cast, capture.
+  {
+    const tick = 1000 / 60;
+    const press = async (page, button, aim) => {
+      await setInput(page, { aim, buttons: button });
+      await advance(page, tick);
+      await setInput(page, { aim });
+    };
+    const scene = async (lang, loadout, x, y) => {
+      const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      const page = await open(ctx, `?lang=${lang}`);
+      await page.evaluate(
+        ([l, px, py]) => {
+          window.__runeblade.setLoadout(l);
+          window.__runeblade.place(px, py);
+        },
+        [loadout, x, y],
+      );
+      await advance(page, 400);
+      return { ctx, page };
+    };
+    const angleTo = (dx, dy) => Math.round((Math.atan2(dy, dx) / (Math.PI * 2)) * 65536) & 0xffff;
+    const SPELL1 = 8;
+    const SPELL2 = 16;
+    const SPELL3 = 32;
+    const ULT = 64;
+
+    {
+      const { ctx, page } = await scene('en', 1, 1100, 470);
+      await press(page, SPELL1, 32768);
+      await advance(page, 300);
+      await shot(page, 'spell-1-fireball');
+      await advance(page, 380);
+      await shot(page, 'spell-2-ignition');
+      await advance(page, 450);
+      await shot(page, 'spell-3-ignition-after');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await scene('en', 2, 1200, 720);
+      await press(page, SPELL2, 0);
+      await advance(page, 420);
+      await shot(page, 'spell-4-tidal-wave');
+      await advance(page, 430);
+      await press(page, SPELL1, 0);
+      await advance(page, 8 * tick);
+      await shot(page, 'spell-5-conduction');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await scene('he', 0, 1440, 720);
+      await press(page, SPELL3, 0);
+      await advance(page, 9 * tick);
+      await press(page, SPELL1, 0);
+      await advance(page, 14 * tick);
+      await shot(page, 'spell-6-frozen-he');
+      for (let k = 0; k < 3; k++) {
+        await press(page, 1, 0);
+        await advance(page, (k < 2 ? 21 : 10) * tick);
+      }
+      await advance(page, 2 * tick);
+      await shot(page, 'spell-7-shatter-he');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await scene('en', 1, 1400, 720);
+      await press(page, SPELL2, 0);
+      await advance(page, 14 * tick);
+      await press(page, SPELL1, 0);
+      await advance(page, 900);
+      await shot(page, 'spell-8-steam');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await scene('en', 1, 1000, 820);
+      await press(page, SPELL1, angleTo(-300, 225));
+      await advance(page, 1300);
+      await shot(page, 'spell-9-wildfire');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await scene('en', 0, 1300, 720);
+      await advance(page, 4200);
+      await press(page, ULT, 0);
+      await advance(page, 300);
+      await setInput(page, { moveX: 127, aim: 0 });
+      await advance(page, 450);
+      await shot(page, 'spell-10-tempest');
+      await setInput(page, null);
+      await ctx.close();
+    }
+  }
+
+  // Phone: aiming a spell by touch shows the ground indicator and the cancel zone.
+  {
+    const ctx = await browser.newContext({ ...devices['Galaxy A55 landscape'] });
+    const page = await open(ctx, '?lang=en');
+    await page.evaluate(() => window.__runeblade.setLoadout(2));
+    await advance(page, 400);
+    const { width, height } = page.viewportSize();
+    const cdp = await ctx.newCDPSession(page);
+    const ax = width - 24 - 44;
+    const ay = height - 22 - 44;
+    const sx = ax + Math.cos((240 * Math.PI) / 180) * 100;
+    const sy = ay + Math.sin((240 * Math.PI) / 180) * 100;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: sx, y: sy, id: 4 }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: sx + 70, y: sy - 20, id: 4 }],
+    });
+    await advance(page, 200);
+    await shot(page, 'phone-spell-aim');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await advance(page, 700);
+    await shot(page, 'phone-spell-cast');
+    await ctx.close();
+  }
+
   // Ultra-wide: the extra width must become border, not arena.
   {
     const ctx = await browser.newContext({ viewport: { width: 2560, height: 1080 } });

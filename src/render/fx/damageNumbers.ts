@@ -16,6 +16,7 @@ interface DamageNumber {
   readonly digits: Sprite[];
   value: number;
   target: number;
+  tint: number;
   age: number;
   x: number;
   y: number;
@@ -43,6 +44,7 @@ export class DamageNumbers {
         digits,
         value: 0,
         target: -1,
+        tint: 0xfff4e0,
         age: 0,
         x: 0,
         y: 0,
@@ -52,7 +54,8 @@ export class DamageNumbers {
     }
   }
 
-  show(target: number, amount: number, x: number, y: number, heavy: boolean): void {
+  /** `tint` colours the number (element hits); heavy hits default to gold. */
+  show(target: number, amount: number, x: number, y: number, heavy: boolean, tint?: number): void {
     let item = this.items.find((n) => n.active && n.target === target && n.age < MERGE_S);
     if (item) {
       item.value += amount;
@@ -68,7 +71,8 @@ export class DamageNumbers {
       item.y = y;
     }
     item.size = heavy ? 1.35 : 1;
-    this.layout(item, heavy);
+    item.tint = tint ?? (heavy ? 0xffc84a : 0xfff4e0);
+    this.layout(item);
   }
 
   update(dt: number): void {
@@ -88,7 +92,7 @@ export class DamageNumbers {
     }
   }
 
-  private layout(n: DamageNumber, heavy: boolean): void {
+  private layout(n: DamageNumber): void {
     const text = String(Math.min(9999, Math.round(n.value)));
     const advance = 19;
     const start = -((text.length - 1) * advance) / 2;
@@ -100,7 +104,7 @@ export class DamageNumbers {
       }
       s.visible = true;
       s.texture = this.glyphs[text.charCodeAt(d) - 48];
-      s.tint = heavy ? 0xffc84a : 0xfff4e0;
+      s.tint = n.tint;
       s.position.set(start + d * advance, 0);
     }
     n.root.visible = true;

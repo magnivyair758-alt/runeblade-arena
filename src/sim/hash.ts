@@ -26,14 +26,28 @@ function hashU32(h: number, value: number): number {
   return hash;
 }
 
-/** 32-bit FNV-1a hash of everything that decides the outcome: tick, RNG state, actors, slots. */
+/**
+ * 32-bit FNV-1a hash of everything that decides the outcome: tick, RNG state, actors, projectiles,
+ * zones and per-slot state. Loadouts are content references, set from inputs, not hashed.
+ */
 export function hashWorld(world: World): number {
   let h = FNV_OFFSET;
   h = hashU32(h, world.tick);
   h = hashU32(h, world.hitStop);
   for (const word of world.rng.getState()) h = hashU32(h, word);
   for (const view of world.actors.byteViews()) h = hashBytes(h, view);
-  for (const slots of [world.playerActor, world.prevButtons, world.buffered, world.bufferExpires]) {
+  for (const view of world.projectiles.byteViews()) h = hashBytes(h, view);
+  for (const view of world.zones.byteViews()) h = hashBytes(h, view);
+  for (const slots of [
+    world.playerActor,
+    world.prevButtons,
+    world.buffered,
+    world.bufferExpires,
+    world.cooldowns,
+    world.ultimate,
+    world.tempest,
+    world.tempestRehit,
+  ]) {
     h = hashBytes(h, new Uint8Array(slots.buffer, slots.byteOffset, slots.byteLength));
   }
   return h >>> 0;

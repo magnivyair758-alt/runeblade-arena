@@ -5,9 +5,18 @@
 
 import type { Rng } from '../core/rng';
 import { chain, drive, envelope, filter, noise, osc, type Ctx } from './synth';
+import type { SpellSoundId } from './spellRecipes';
 
 export type SoundId =
-  'swing' | 'swingHeavy' | 'hit' | 'hitHeavy' | 'dash' | 'footstep' | 'uiClick' | 'break';
+  | 'swing'
+  | 'swingHeavy'
+  | 'hit'
+  | 'hitHeavy'
+  | 'dash'
+  | 'footstep'
+  | 'uiClick'
+  | 'break'
+  | SpellSoundId;
 export type BusId = 'sfx' | 'ui' | 'ambience' | 'music';
 
 export interface Recipe {
@@ -22,10 +31,17 @@ export interface Recipe {
   readonly build: (ctx: Ctx, rng: Rng) => void;
 }
 
-const vary = (rng: Rng, amount: number): number => 1 + (rng.float() * 2 - 1) * amount;
+export const vary = (rng: Rng, amount: number): number => 1 + (rng.float() * 2 - 1) * amount;
 
 /** Band-passed noise sweeping up: the air a blade cuts. */
-function whoosh(ctx: Ctx, rng: Rng, from: number, to: number, seconds: number, peak: number): void {
+export function whoosh(
+  ctx: Ctx,
+  rng: Rng,
+  from: number,
+  to: number,
+  seconds: number,
+  peak: number,
+): void {
   const src = noise(ctx, seconds + 0.05, rng);
   const bp = filter(ctx, 'bandpass', from * vary(rng, 0.1), 1.3);
   bp.frequency.exponentialRampToValueAtTime(to * vary(rng, 0.1), seconds * 0.8);
@@ -42,7 +58,7 @@ function whoosh(ctx: Ctx, rng: Rng, from: number, to: number, seconds: number, p
 }
 
 /** A sine that drops in pitch: the body of an impact. */
-function thump(
+export function thump(
   ctx: Ctx,
   at: number,
   from: number,
@@ -58,7 +74,14 @@ function thump(
   o.stop(at + seconds + 0.05);
 }
 
-function click(ctx: Ctx, rng: Rng, at: number, hp: number, peak: number, seconds = 0.008): void {
+export function click(
+  ctx: Ctx,
+  rng: Rng,
+  at: number,
+  hp: number,
+  peak: number,
+  seconds = 0.008,
+): void {
   const src = noise(ctx, seconds + 0.01, rng);
   chain(
     src,
@@ -70,7 +93,7 @@ function click(ctx: Ctx, rng: Rng, at: number, hp: number, peak: number, seconds
 }
 
 /** FM bell or metal ring: carrier modulated at a non-integer ratio. */
-function ring(
+export function ring(
   ctx: Ctx,
   at: number,
   carrier: number,

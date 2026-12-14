@@ -4,6 +4,7 @@
  */
 
 import type { AudioEngine } from '../audio/engine';
+import type { LoadoutButton } from '../ui/loadoutButton';
 import type { QualityTier } from '../config/quality';
 import type { FrameStats } from '../core/frameStats';
 import type { InputFrame } from '../core/inputFrame';
@@ -29,4 +30,5 @@ export interface DebugContext {
   readonly device: DeviceInfo;
   readonly shell: Shell;
   readonly audio: AudioEngine;
+  readonly loadoutButton: LoadoutButton;
 }

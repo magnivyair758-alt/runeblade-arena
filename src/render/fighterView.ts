@@ -4,7 +4,7 @@
  * the orb in Phase 4; the procedural motion (bob, squash and stretch, trails) carries over.
  */
 
-import { Container, Sprite } from 'pixi.js';
+import { Container, Sprite, type Texture } from 'pixi.js';
 import { Pool } from '../core/pool';
 import type { SpriteAtlas } from './bake/sprites';
 import type { Layers } from './renderApp';
@@ -35,6 +35,10 @@ export interface FighterPose {
   swingTicks: number;
   comboStep: number;
   dashing: boolean;
+  /** Staff kick-back after a bolt, 1 just after firing, easing to 0. */
+  recoil: number;
+  /** Glow while a spell charges, 0..1. */
+  castGlow: number;
 }
 
 function outEase(k: number): number {
@@ -71,6 +75,7 @@ export class FighterView {
   private readonly trail: Afterimage[] = [];
   private trailTimer = 0;
   private bladeAngle = Number.NaN;
+  private staff = false;
   private smoothedSpeed = 0;
   private strideLeft = STRIDE;
   /** True on the frame a foot lands (for footstep sound and dust). */
@@ -120,6 +125,15 @@ export class FighterView {
     );
   }
 
+  /** Shows the Runeblade, or the Arcane Staff when `staff` is given. */
+  setWeapon(staff: Texture | null, blade: Texture): void {
+    this.staff = staff !== null;
+    this.blade.texture = staff ?? blade;
+    this.blade.anchor.set(staff ? 0.12 : 0.04, 0.5);
+    this.blade.blendMode = staff ? 'normal' : 'add';
+    this.blade.tint = staff ? 0xffffff : 0xfff1d6;
+  }
+
   update(p: FighterPose): void {
     const speed = Math.hypot(p.vx, p.vy);
     const ratio = Math.min(1, speed / p.maxSpeed);
@@ -152,7 +166,7 @@ export class FighterView {
     this.halo.alpha = 0.62 + 0.08 * pulse + 0.12 * s;
     this.halo.scale.set(0.95 + 0.04 * pulse);
 
-    const reach = p.swing ? this.swingBlade(p) : this.idleBlade(p);
+    const reach = p.swing && !this.staff ? this.swingBlade(p) : this.idleBlade(p) - p.recoil * 10;
     // Lean into the swing while the blade is out.
     const lean = p.swing && reach > BLADE_DISTANCE ? (reach - BLADE_DISTANCE) * 0.4 : 0;
     this.body.position.set(ox + Math.cos(p.swingAim) * lean, oy + Math.sin(p.swingAim) * lean);
@@ -164,7 +178,8 @@ export class FighterView {
     this.blade.rotation = this.bladeAngle;
     const out = p.swing ? Math.max(0, (reach - BLADE_DISTANCE) / 16) : 0;
     this.blade.scale.set(1 + out * (p.swing?.heavy ? 0.7 : 0.45), 1 + out * 0.3);
-    this.halo.alpha += p.dashing ? 0.25 : 0;
+    this.halo.alpha += (p.dashing ? 0.25 : 0) + p.castGlow * 0.5;
+    if (this.staff) this.blade.scale.set(1);
 
     this.stepped = false;
     if (!p.dashing && speed > 40) {

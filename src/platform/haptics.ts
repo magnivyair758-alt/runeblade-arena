@@ -7,6 +7,8 @@ export const HAPTIC = {
   hitTaken: [30],
   heavyHitDealt: [15],
   shatter: [20, 40, 20],
+  explosion: [25],
+  reaction: [12, 30, 18],
 } as const;
 
 export class Haptics {

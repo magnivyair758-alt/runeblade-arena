@@ -49,11 +49,13 @@ export class TouchSource {
   sample(out: DeviceSample): DeviceSample {
     out.moveX = this.joystick.valueX;
     out.moveY = this.joystick.valueY;
-    const aim = this.buttons.dragAim;
+    out.buttons = this.buttons.bits();
+    // A spell released this tick aims where it was dragged; otherwise the attack drag aims.
+    const released = this.buttons.takeSpellRelease();
+    const aim = Number.isNaN(released) ? this.buttons.dragAim : released;
     out.hasAim = !Number.isNaN(aim);
     out.aimX = out.hasAim ? Math.cos(aim) : 0;
     out.aimY = out.hasAim ? Math.sin(aim) : 0;
-    out.buttons = this.buttons.bits();
     return out;
   }
 

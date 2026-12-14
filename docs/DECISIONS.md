@@ -172,6 +172,34 @@ Each entry: the decision, the options considered and the reason. Newest last.
   as any download from the Releases page does. The web build has no button: it is always current.
 - Store builds (Phase 10) drop this button; the store handles updates.
 
+## D-026 Spells, statuses and reactions (Phase 2)
+
+- One damage pipeline (`sim/systems/damage.ts`) serves blades, bolts, spells, blasts and damage
+  over time: reaction check, shield, damage, poise, knockback, status, ultimate meter, hit-stop,
+  events, then the reaction's aftermath. Reactions are a table (`sim/systems/reactions.ts`),
+  first match wins, one reaction per hit, chains at most 3 deep.
+- Numbers the spec leaves open, chosen and kept in `content/`: Frost Nova radius 170; Ice Shards
+  16-degree fan, 1 Chilled stack each (three point-blank shards freeze); Chain Lightning picks the
+  nearest target within 45 degrees of the aim and jumps 230 units; Tidal Wave 240 units wide, 560
+  long; Mana Burst radius 160, 6 damage; Blade Tempest blades orbit at 92 units, 1.1 turns per
+  second, and hit each target at most every 0.4 s; Arcane Staff bolts fire about 4 per second
+  while Attack is held. Fire on a Wet target uses up the water instead of burning.
+- Ignition also comes from fire touching an oil puddle; fire touching grass or vines starts
+  Wildfire, which jumps to touching patches after 0.35 s. Used oil and burnt grass grow back
+  after 8 s in Training. Steam clouds burn 2 per second and hide what is inside them.
+- Training: three loadouts cover every reaction from one loadout each (Spellblade from SPEC §5.4,
+  Elementalist, Stormcaller); a corner button switches between them, applied between ticks like
+  a menu choice. The ultimate charges by itself (25 per second), never while it is cast or runs.
+- Presentation: one popup per reaction type per half second, so a chain through a group shows
+  one word; bursts and stings still play for each.
+
+## D-027 Touch spell buttons
+
+- Three spell buttons in an arc around Attack, the Ultimate above them, Dash further left. A tap
+  quick-casts with smart aim; a drag shows a ground indicator in the spell's colour and casts
+  where it points on release; releasing over the cancel zone (an X above the arc) cancels. Spells
+  cast on release, so the press reaches the simulation as one frame with its aim.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

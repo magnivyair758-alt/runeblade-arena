@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 14 December 2026, end of Phase 1.
+Last updated: 14 December 2026, end of Phase 2.
 
 ## Done
 
@@ -64,13 +64,29 @@ Update button (owner's request, D-025)
   installs it on a tap. Native plugin `AppUpdaterPlugin.java`; web side `platform/updater.ts` and
   `ui/updateButton.ts`. Touch hints moved to the top-left corner.
 
+Phase 2: Spells and reactions
+
+- sim: projectiles (circles and wave fronts), 8 statuses, 8 reactions from a table, ground zones
+  (oil, grass and vines, steam), one damage pipeline, casting with cooldowns and cancels, ultimate
+  meter, Arcane Staff (hold-to-fire bolts, Mana Burst), Fireball, Ice Shards, Frost Nova, Chain
+  Lightning, Blink, Tidal Wave, Blade Tempest; Training arena props and 8 dummy posts.
+- presentation: projectile sprites and trails, lightning bolts, explosions with scorch marks,
+  novas, blink bursts, wave spray, steam, burning grass, status looks on dummies (ice shell,
+  burning glow, wet and oiled tints), one-word localized reaction popups, element-coloured damage
+  numbers, Blade Tempest blades, cast circles, the staff.
+- sound: 18 synthesized spell and reaction sounds; each reaction has its own sting.
+- controls and HUD: spell bar with key glyphs and cooldown wipes on keyboard and gamepad; touch
+  spell arc with drag aim, ground indicator and cancel zone; ultimate fill ring; loadout button.
+- tests: 106 unit tests (every reaction table-driven and played in the Training arena with real
+  inputs; determinism with every loadout); e2e adds Ignition, Conduction, ultimate and touch cast.
+
 ## In progress
 
-Nothing. Waiting for "next" to start Phase 2.
+Nothing. Waiting for "next" to start Phase 3.
 
-## Next: Phase 2
+## Next: Phase 3
 
-Spells and reactions: see docs/PLAN.md (SPEC §17).
+Enemies and the first biome: see docs/PLAN.md (SPEC §17).
 
 ## Known issues and notes
 
@@ -82,8 +98,11 @@ Spells and reactions: see docs/PLAN.md (SPEC §17).
 - The decorative border is plain; it gets carved ornament in the Phase 4 art pass.
 - Floor tiles are regular; Phase 4 adds per-biome materials, decals and the light map.
 - PWA, offline and install flow arrive in Phase 8.
-- Feel numbers (hit-stop, shake, knockback) are tuned by eye in headless screenshots; they need a
-  play test on a real phone and PC.
+- Feel numbers (hit-stop, shake, knockback) and spell numbers are tuned by eye in headless
+  screenshots; they need a play test on a real phone and PC.
+- Statuses show on dummies; fighters do not show them yet (only dummies can be hit until
+  enemies arrive in Phase 3). The weapon skill has no touch button yet (Arcane Staff only).
+- Runeblade's Parry skill (SPEC §5.1) waits for enemy projectiles in Phase 3.
 - Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
   in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
   draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.

@@ -20,6 +20,8 @@ export const Action = {
   Attack: 1,
   Dash: 2,
   Stagger: 3,
+  /** Casting a spell, weapon skill or ultimate (castSpell holds which). */
+  Cast: 4,
 } as const;
 
 export type ActionId = (typeof Action)[keyof typeof Action];
@@ -88,6 +90,24 @@ export class ActorStore {
   readonly homeY: Float64Array;
   /** Targets already hit by the current swing: MASK_WORDS 32-bit words per actor. */
   readonly hitMask: Uint32Array;
+  /** Spell id of the current Cast action. */
+  readonly castSpell: Uint8Array;
+
+  // Status effects (SPEC §4.5): remaining ticks, 0 when absent.
+  readonly burning: Uint16Array;
+  readonly chilled: Uint16Array;
+  readonly chillStacks: Uint8Array;
+  readonly frozen: Uint16Array;
+  readonly wet: Uint16Array;
+  readonly oiled: Uint16Array;
+  readonly rooted: Uint16Array;
+  /** Shocked micro-stun ticks. */
+  readonly stunned: Uint16Array;
+  /** Shield points left, and ticks before the shield fades. */
+  readonly shield: Float64Array;
+  readonly shieldTicks: Uint16Array;
+  /** Who set this actor burning, for ultimate-meter credit (-1 for nobody). */
+  readonly burnSource: Int16Array;
 
   constructor(capacity: number) {
     if (capacity > MASK_WORDS * 32) throw new Error('actor capacity exceeds the hit mask');
@@ -121,6 +141,38 @@ export class ActorStore {
     this.homeX = new Float64Array(capacity);
     this.homeY = new Float64Array(capacity);
     this.hitMask = new Uint32Array(capacity * MASK_WORDS);
+    this.castSpell = new Uint8Array(capacity);
+    this.burning = new Uint16Array(capacity);
+    this.chilled = new Uint16Array(capacity);
+    this.chillStacks = new Uint8Array(capacity);
+    this.frozen = new Uint16Array(capacity);
+    this.wet = new Uint16Array(capacity);
+    this.oiled = new Uint16Array(capacity);
+    this.rooted = new Uint16Array(capacity);
+    this.stunned = new Uint16Array(capacity);
+    this.shield = new Float64Array(capacity);
+    this.shieldTicks = new Uint16Array(capacity);
+    this.burnSource = new Int16Array(capacity);
+  }
+
+  /** Removes every status effect from an actor. */
+  clearStatuses(i: number): void {
+    this.burning[i] = 0;
+    this.chilled[i] = 0;
+    this.chillStacks[i] = 0;
+    this.frozen[i] = 0;
+    this.wet[i] = 0;
+    this.oiled[i] = 0;
+    this.rooted[i] = 0;
+    this.stunned[i] = 0;
+    this.shield[i] = 0;
+    this.shieldTicks[i] = 0;
+    this.burnSource[i] = -1;
+  }
+
+  /** Frozen or stunned actors cannot act (SPEC §4.5). */
+  disabled(i: number): boolean {
+    return this.frozen[i] > 0 || this.stunned[i] > 0;
   }
 
   /** Takes the first free slot; returns its index, or -1 when the store is full. */
@@ -155,6 +207,8 @@ export class ActorStore {
       this.invulnerable[i] = 0;
       this.dashCooldown[i] = 0;
       this.freeze[i] = 0;
+      this.castSpell[i] = 0;
+      this.clearStatuses(i);
       this.clearHitMask(i);
       if (i >= this.highWater) this.highWater = i + 1;
       return i;
@@ -219,6 +273,18 @@ export class ActorStore {
       this.homeX,
       this.homeY,
       this.hitMask,
+      this.castSpell,
+      this.burning,
+      this.chilled,
+      this.chillStacks,
+      this.frozen,
+      this.wet,
+      this.oiled,
+      this.rooted,
+      this.stunned,
+      this.shield,
+      this.shieldTicks,
+      this.burnSource,
     ].map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   }
 }

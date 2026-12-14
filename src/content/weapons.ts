@@ -1,8 +1,11 @@
 /**
  * Weapon and attack data (SPEC §4.4, §5.1). Every attack is data: frame timings in 60 Hz ticks,
  * hitbox shape, damage, knockback, poise damage, hit-stop and feedback ids.
- * Phase 1 ships the Runeblade's 3-hit combo; the other weapons arrive in Phases 2 and 9.
+ * Phase 1 shipped the Runeblade; Phase 2 adds the Arcane Staff. The rest arrive in Phase 9.
  */
+
+import { Element, type ElementId } from './elements';
+import { MANA_BURST, type SpellDef } from './spells';
 
 export type HitStopKind = 'light' | 'heavy';
 
@@ -14,7 +17,15 @@ export interface ArcShape {
   readonly halfAngleDeg: number;
 }
 
-export type HitShape = ArcShape;
+/** A projectile fired when the attack's active frames start (staff bolts, arrows). */
+export interface BoltShape {
+  readonly kind: 'bolt';
+  readonly speed: number;
+  readonly radius: number;
+  readonly range: number;
+}
+
+export type HitShape = ArcShape | BoltShape;
 
 export interface AttackDef {
   readonly id: number;
@@ -25,6 +36,7 @@ export interface AttackDef {
   /** Ticks after the hitbox; dash and the next combo step can cancel them. */
   readonly recovery: number;
   readonly shape: HitShape;
+  readonly element: ElementId;
   readonly damage: number;
   /** Knockback speed given to the target, units/s. */
   readonly knockback: number;
@@ -37,8 +49,8 @@ export interface AttackDef {
   /** Share of normal move speed the attacker keeps while attacking. */
   readonly moveScale: number;
   /** Feedback ids, resolved by render and audio. */
-  readonly sfx: 'swing' | 'swingHeavy';
-  readonly impactSfx: 'hit' | 'hitHeavy';
+  readonly sfx: 'swing' | 'swingHeavy' | 'staffBolt';
+  readonly impactSfx: 'hit' | 'hitHeavy' | 'boltHit';
 }
 
 export interface WeaponDef {
@@ -46,11 +58,18 @@ export interface WeaponDef {
   /** i18n key of the weapon name. */
   readonly nameKey: string;
   readonly combo: readonly AttackDef[];
+  /** Weapon skill (right mouse, LT), or null when the weapon has none yet. */
+  readonly skill: SpellDef | null;
+  /** Holding Attack keeps attacking (staff, bow). */
+  readonly autoRepeat: boolean;
 }
 
 export const RUNEBLADE: WeaponDef = {
   id: 'runeblade',
   nameKey: 'weapon.runeblade',
+  // Parry arrives with the projectile-heavy enemies of Phase 3.
+  skill: null,
+  autoRepeat: false,
   combo: [
     {
       id: 1,
@@ -58,6 +77,7 @@ export const RUNEBLADE: WeaponDef = {
       active: 4,
       recovery: 13,
       shape: { kind: 'arc', radius: 96, halfAngleDeg: 55 },
+      element: Element.Physical,
       damage: 14,
       knockback: 140,
       poiseDamage: 8,
@@ -74,6 +94,7 @@ export const RUNEBLADE: WeaponDef = {
       active: 4,
       recovery: 13,
       shape: { kind: 'arc', radius: 96, halfAngleDeg: 55 },
+      element: Element.Physical,
       damage: 14,
       knockback: 140,
       poiseDamage: 8,
@@ -90,6 +111,7 @@ export const RUNEBLADE: WeaponDef = {
       active: 5,
       recovery: 22,
       shape: { kind: 'arc', radius: 108, halfAngleDeg: 60 },
+      element: Element.Physical,
       damage: 24,
       knockback: 420,
       poiseDamage: 18,
@@ -102,3 +124,32 @@ export const RUNEBLADE: WeaponDef = {
     },
   ],
 };
+
+/** Arcane Staff (SPEC §5.1): rapid magic bolts, 7 damage each; skill Mana Burst. */
+export const ARCANE_STAFF: WeaponDef = {
+  id: 'arcaneStaff',
+  nameKey: 'weapon.arcaneStaff',
+  skill: MANA_BURST,
+  autoRepeat: true,
+  combo: [
+    {
+      id: 10,
+      startup: 4,
+      active: 1,
+      recovery: 9,
+      shape: { kind: 'bolt', speed: 900, radius: 10, range: 680 },
+      element: Element.Arcane,
+      damage: 7,
+      knockback: 70,
+      poiseDamage: 3,
+      hitStop: 'light',
+      heavy: false,
+      lunge: 0,
+      moveScale: 0.6,
+      sfx: 'staffBolt',
+      impactSfx: 'boltHit',
+    },
+  ],
+};
+
+export const WEAPONS: readonly WeaponDef[] = [RUNEBLADE, ARCANE_STAFF];

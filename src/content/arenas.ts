@@ -8,6 +8,14 @@ export interface SpawnPoint {
   readonly y: number;
 }
 
+/** Ground props that take part in reactions (SPEC §4.6). */
+export interface ArenaProp {
+  readonly kind: 'oil' | 'grass';
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
 export interface ArenaPalette {
   /** Deep base colour of the floor. */
   readonly floor: number;
@@ -42,6 +50,9 @@ export interface ArenaDef {
   readonly palette: ArenaPalette;
   /** Seed of the procedural floor art. */
   readonly artSeed: number;
+  readonly props: readonly ArenaProp[];
+  /** Training dummy posts (Training only). */
+  readonly dummies: readonly SpawnPoint[];
 }
 
 export const TRAINING_SANCTUM: ArenaDef = {
@@ -67,4 +78,28 @@ export const TRAINING_SANCTUM: ArenaDef = {
     mote: 0xffe2a8,
   },
   artSeed: 0x5a7c7a,
+  props: [
+    // An oil spill to the north-west with a dummy standing in it: Ignition and Spark.
+    { kind: 'oil', x: 640, y: 470, radius: 86 },
+    // A trail of grass and vines to the south-west: Wildfire.
+    { kind: 'grass', x: 470, y: 930, radius: 62 },
+    { kind: 'grass', x: 560, y: 990, radius: 58 },
+    { kind: 'grass', x: 655, y: 1035, radius: 64 },
+    { kind: 'grass', x: 760, y: 1060, radius: 58 },
+    { kind: 'grass', x: 865, y: 1070, radius: 62 },
+    { kind: 'grass', x: 965, y: 1110, radius: 56 },
+  ],
+  dummies: [
+    // The trio ahead of the spawn: combos, chains and conduction.
+    { x: 1500, y: 720 },
+    { x: 1450, y: 550 },
+    { x: 1450, y: 890 },
+    // In the oil and in the grass.
+    { x: 640, y: 470 },
+    { x: 700, y: 1045 },
+    // A loose line to the east for waves.
+    { x: 1950, y: 600 },
+    { x: 2000, y: 760 },
+    { x: 1950, y: 920 },
+  ],
 };

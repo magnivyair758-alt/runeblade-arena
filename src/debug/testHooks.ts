@@ -24,6 +24,12 @@ export interface TestState {
   particles: number;
   /** Hit events seen since the page loaded. */
   hits: number;
+  /** Spell casts that took effect, and reaction ids seen, since the page loaded. */
+  casts: number;
+  reactions: number[];
+  projectiles: number;
+  ultimate: number;
+  loadout: string;
   audioReady: boolean;
 }
 
@@ -37,6 +43,10 @@ export interface TestHooks {
   advance(ms: number, frameMs?: number): void;
   /** Replaces device input with a fixed frame (null gives control back to the devices). */
   setInput(frame: Partial<Omit<InputFrame, 'tick'>> | null): void;
+  /** Picks a training loadout by index (as the loadout button does). */
+  setLoadout(index: number): void;
+  /** Moves the local fighter (test setup only). */
+  place(x: number, y: number): void;
   /** Loses and restores the WebGL context, as a phone does under memory pressure. */
   loseContext(restoreAfterMs: number): Promise<boolean>;
 }
@@ -48,13 +58,17 @@ declare global {
 }
 
 export function installTestHooks(ctx: DebugContext): TestHooks {
-  const { world, game, render, input, loop, raf, stats, audio } = ctx;
+  const { world, game, render, input, loop, raf, stats, audio, loadoutButton } = ctx;
   let paused = false;
   let clock = 0;
   let hits = 0;
+  let casts = 0;
+  const reactions: number[] = [];
   const handle = game.handleEvent.bind(game);
   game.handleEvent = (e) => {
     if (e.type === SimEventType.Hit) hits++;
+    if (e.type === SimEventType.SpellEffect) casts++;
+    if (e.type === SimEventType.Reaction && reactions.length < 200) reactions.push(e.amount);
     handle(e);
   };
 
@@ -80,6 +94,11 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
         hitStop: world.hitStop,
         particles: game.particleCount,
         hits,
+        casts,
+        reactions: [...reactions],
+        projectiles: Array.from(world.projectiles.alive).filter((v) => v === 1).length,
+        ultimate: world.ultimate[0],
+        loadout: world.playerLoadout[0].id,
         audioReady: audio.ready,
       };
     },
@@ -116,6 +135,18 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
       f.aim = frame.aim ?? 0;
       f.buttons = frame.buttons ?? 0;
       input.override = f;
+    },
+    setLoadout(index) {
+      loadoutButton.select(index);
+    },
+    place(x, y) {
+      const i = world.playerActor[0];
+      if (i < 0) return;
+      world.actors.x[i] = x;
+      world.actors.y[i] = y;
+      world.actors.vx[i] = 0;
+      world.actors.vy[i] = 0;
+      game.interpolation.capture(world.actors);
     },
     async loseContext(restoreAfterMs) {
       const renderer = render.app.renderer as WebGLRenderer;
