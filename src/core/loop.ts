@@ -53,6 +53,11 @@ export class FixedStepLoop {
     this.options = options;
   }
 
+  /** What the current or latest advance() did; filled before onRender runs. */
+  get lastReport(): Readonly<FrameReport> {
+    return this.report;
+  }
+
   /** Fraction of the next tick already elapsed. */
   get alpha(): number {
     return this.accumulator / this.options.stepMs;

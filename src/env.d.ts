@@ -8,3 +8,6 @@ declare const __BUILD_SHA__: string;
 declare const __DEBUG__: boolean;
 /** True for hosts with a strict Content Security Policy: PixiJS runs without eval. */
 declare const __CSP_SAFE__: boolean;
+
+/** Side-effect import with no typings for its "import" condition: installs eval-free PixiJS paths. */
+declare module 'pixi.js/unsafe-eval';

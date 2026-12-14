@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { emblemSvg, svgDataUrl } from './tools/icons.ts';
 
 interface PackageJson {
   version: string;
@@ -18,6 +19,22 @@ function gitShortSha(): string {
   } catch {
     return 'nogit';
   }
+}
+
+/** Injects the favicon generated from the rune sigil code (SPEC §7.6). */
+function runeIcons(): Plugin {
+  return {
+    name: 'runeblade-icons',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'link',
+          attrs: { rel: 'icon', type: 'image/svg+xml', href: svgDataUrl(emblemSvg()) },
+          injectTo: 'head',
+        },
+      ];
+    },
+  };
 }
 
 /**
@@ -38,6 +55,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     // Relative URLs so the same build runs from a sub-path (GitHub Pages) and from the root.
     base: './',
+    plugins: [runeIcons()],
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
       __BUILD_SHA__: JSON.stringify(gitShortSha()),

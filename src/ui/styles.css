@@ -1,0 +1,340 @@
+/* Runeblade Arena: shell styles. Menus arrive in Phase 5; this covers the game page itself. */
+
+:root {
+  --ink: #f4ecd8;
+  --ink-dim: #b9ae96;
+  --gold: #e9c46a;
+  --gold-soft: rgb(233 196 106 / 45%);
+  --panel: rgb(12 10 20 / 72%);
+  --panel-edge: rgb(233 196 106 / 35%);
+  --font-ui: system-ui, 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Arial Hebrew', Arial, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #07060d;
+  color: var(--ink);
+  font: 16px/1.4 var(--font-ui);
+  /* Touch defenses (SPEC §10.3): no scrolling, zooming, selection or callouts. */
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+#stage,
+#stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#ui [data-ui-control] {
+  pointer-events: auto;
+}
+
+/* Corner controls: physical top right in every language (HUD is never mirrored). */
+.corner {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  display: flex;
+  gap: 8px;
+  direction: ltr;
+}
+
+.chip {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 600 15px/1 var(--font-ui);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition:
+    transform 0.08s ease-out,
+    border-color 0.15s;
+}
+
+.chip:hover {
+  border-color: var(--gold);
+}
+
+.chip:active {
+  transform: scale(0.94);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.chip svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Control hint (bottom centre). */
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 18px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 18px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 40%),
+    0 8px 30px rgb(0 0 0 / 45%);
+  white-space: nowrap;
+  font-size: 15px;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+
+.hint[hidden] {
+  display: flex;
+  opacity: 0;
+  transform: translateX(-50%) translateY(12px);
+}
+
+.hint-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hint-label {
+  color: var(--ink-dim);
+}
+
+.keys {
+  display: inline-flex;
+  gap: 4px;
+  direction: ltr;
+}
+
+kbd,
+.glyph {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gold-soft);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--ink);
+  font: 700 13px/1 var(--font-ui);
+}
+
+.glyph.stick {
+  border-radius: 50%;
+  border-bottom-width: 1px;
+  box-shadow: inset 0 0 0 4px rgb(233 196 106 / 18%);
+}
+
+.glyph svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.focus-hint {
+  position: absolute;
+  top: calc(var(--safe-top) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+
+.focus-hint[hidden] {
+  display: none;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--ink-dim);
+  animation: loading-pulse 1.6s ease-in-out infinite;
+}
+
+.loading[hidden] {
+  display: none;
+}
+
+@keyframes loading-pulse {
+  50% {
+    color: var(--gold);
+  }
+}
+
+.fatal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 18px;
+  color: var(--ink);
+  background: radial-gradient(ellipse at center, #1a1626 0%, #07060d 70%);
+}
+
+/* "Rotate your device" screen (SPEC §7.1): touch devices held in portrait. */
+#rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 40%, #1d1830 0%, #07060d 75%);
+  text-align: center;
+}
+
+.rotate-icon {
+  width: 64px;
+  height: 108px;
+  border: 3px solid var(--gold);
+  border-radius: 14px;
+  position: relative;
+  box-shadow:
+    0 0 24px rgb(233 196 106 / 35%),
+    inset 0 0 18px rgb(233 196 106 / 15%);
+  animation: rotate-device 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.rotate-icon span {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.rotate-text {
+  margin: 0;
+  max-width: 22em;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@keyframes rotate-device {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  55%,
+  85% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotate-icon {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+  .hint,
+  .chip {
+    transition: none;
+  }
+}
+
+@media (max-height: 420px) {
+  .hint {
+    bottom: calc(var(--safe-bottom) + 10px);
+    padding: 7px 12px;
+    gap: 12px;
+    font-size: 13px;
+  }
+  kbd,
+  .glyph {
+    min-width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .chip {
+    min-width: 40px;
+    height: 40px;
+    font-size: 13px;
+  }
+}

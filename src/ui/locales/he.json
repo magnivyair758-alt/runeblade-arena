@@ -1,0 +1,18 @@
+{
+  "game.title": "זירת להב הרונות",
+  "boot.loading": "מזמנים את הזירה…",
+  "boot.error": "מנוע הגרפיקה לא הצליח לפעול בדפדפן הזה. עדכנו אותו או נסו דפדפן אחר.",
+  "rotate.message": "סובבו את המכשיר לרוחב כדי לשחק",
+  "hint.move": "תזוזה",
+  "hint.aim": "כיוון",
+  "hint.touchMove": "גררו בצד שמאל של המסך כדי לזוז",
+  "hint.focus": "לחצו על המשחק כדי להשתמש במקלדת",
+  "control.mouse": "עכבר",
+  "control.leftStick": "L",
+  "control.rightStick": "R",
+  "ui.fullscreen": "מסך מלא",
+  "ui.exitFullscreen": "יציאה ממסך מלא",
+  "ui.language": "שפה",
+  "lang.other": "English",
+  "arena.sanctum": "מקדש האימונים"
+}

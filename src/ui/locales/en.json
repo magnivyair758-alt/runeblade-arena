@@ -1,0 +1,18 @@
+{
+  "game.title": "Runeblade Arena",
+  "boot.loading": "Summoning the arena…",
+  "boot.error": "The graphics engine could not start on this browser. Update it or try another browser.",
+  "rotate.message": "Turn your device sideways to play",
+  "hint.move": "Move",
+  "hint.aim": "Aim",
+  "hint.touchMove": "Drag on the left side of the screen to move",
+  "hint.focus": "Click the game to use the keyboard",
+  "control.mouse": "Mouse",
+  "control.leftStick": "L",
+  "control.rightStick": "R",
+  "ui.fullscreen": "Full screen",
+  "ui.exitFullscreen": "Exit full screen",
+  "ui.language": "Language",
+  "lang.other": "עברית",
+  "arena.sanctum": "Training Sanctum"
+}

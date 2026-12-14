@@ -1,0 +1,113 @@
+/**
+ * Test hooks for Playwright and the screenshot script: read state, freeze time, step exact frames
+ * and script inputs. Exposed as window.__runeblade in dev, debug and preview builds only.
+ */
+
+import { createInputFrame, type InputFrame } from '../core/inputFrame';
+import type { WebGLRenderer } from 'pixi.js';
+import type { DebugContext } from './context';
+
+export interface TestState {
+  tick: number;
+  fighter: { x: number; y: number; vx: number; vy: number; aim: number } | null;
+  device: string;
+  renderer: string;
+  fps: number;
+  camera: { x: number; y: number };
+  view: { x: number; y: number; w: number; h: number; scale: number };
+  contextLosses: number;
+  paused: boolean;
+}
+
+export interface TestHooks {
+  readonly version: string;
+  state(): TestState;
+  /** Stops the real-time loop; time then moves only through advance(). */
+  pause(): void;
+  resume(): void;
+  /** Advances a paused game by `ms` in frames of `frameMs`, simulating and rendering each. */
+  advance(ms: number, frameMs?: number): void;
+  /** Replaces device input with a fixed frame (null gives control back to the devices). */
+  setInput(frame: Partial<Omit<InputFrame, 'tick'>> | null): void;
+  /** Loses and restores the WebGL context, as a phone does under memory pressure. */
+  loseContext(restoreAfterMs: number): Promise<boolean>;
+}
+
+declare global {
+  interface Window {
+    __runeblade?: TestHooks;
+  }
+}
+
+export function installTestHooks(ctx: DebugContext): TestHooks {
+  const { world, game, render, input, loop, raf, stats } = ctx;
+  let paused = false;
+  let clock = 0;
+
+  const hooks: TestHooks = {
+    version: __APP_VERSION__,
+    state() {
+      const a = world.actors;
+      const i = world.playerActor[0];
+      const f = game.fit;
+      return {
+        tick: world.tick,
+        fighter: i >= 0 ? { x: a.x[i], y: a.y[i], vx: a.vx[i], vy: a.vy[i], aim: a.aim[i] } : null,
+        device: input.activeDevice,
+        renderer: render.app.renderer.name,
+        fps: stats.fps,
+        camera: { x: game.camera.x, y: game.camera.y },
+        view: { x: f.viewX, y: f.viewY, w: f.viewW, h: f.viewH, scale: f.scale },
+        contextLosses: render.contextLosses,
+        paused,
+      };
+    },
+    pause() {
+      if (paused) return;
+      paused = true;
+      raf.stop();
+      clock = performance.now();
+      loop.reset();
+      loop.advance(clock);
+    },
+    resume() {
+      if (!paused) return;
+      paused = false;
+      loop.reset();
+      raf.start();
+    },
+    advance(ms, frameMs = 1000 / 60) {
+      if (!paused) this.pause();
+      const end = clock + ms;
+      while (clock + frameMs <= end + 1e-6) {
+        clock += frameMs;
+        loop.advance(clock);
+      }
+    },
+    setInput(frame) {
+      if (!frame) {
+        input.override = null;
+        return;
+      }
+      const f = createInputFrame();
+      f.moveX = frame.moveX ?? 0;
+      f.moveY = frame.moveY ?? 0;
+      f.aim = frame.aim ?? 0;
+      f.buttons = frame.buttons ?? 0;
+      input.override = f;
+    },
+    async loseContext(restoreAfterMs) {
+      const renderer = render.app.renderer as WebGLRenderer;
+      const gl = (renderer as Partial<WebGLRenderer>).gl;
+      const ext = gl?.getExtension('WEBGL_lose_context');
+      if (!ext) return false;
+      ext.loseContext();
+      await new Promise((resolve) => setTimeout(resolve, restoreAfterMs));
+      ext.restoreContext();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return true;
+    },
+  };
+  window.__runeblade = hooks;
+  return hooks;
+}
