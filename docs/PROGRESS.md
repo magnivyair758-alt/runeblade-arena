@@ -36,10 +36,13 @@ Android packaging (pulled forward from Phase 10 at the owner's request)
 - Checked here: MainActivity compiles against the AndroidX API shapes, build.gradle parses, Capacitor
   sync works. Not yet built: the Android SDK is not reachable from this workspace (see D-021).
 
+- Repository: github.com/magnivyair758-alt/runeblade-arena. First CI run: checks, e2e and build
+  green; the Android workflow built and published RunebladeArena-0.1.0-test.apk (pre-release
+  android-build-1). The Pages deploy waits for Pages to be enabled (Settings > Pages > GitHub Actions).
+
 ## In progress
 
-The first APK build, waiting for a build machine: GitHub Actions or allowed Android hosts.
-Then waiting for "next" to start Phase 1.
+Nothing. Waiting for "next" to start Phase 1.
 
 ## Next: Phase 1, one perfect hit
 
