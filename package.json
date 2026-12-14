@@ -23,12 +23,19 @@
     "test:e2e": "playwright test",
     "shots": "node scripts/shots.mjs",
     "licenses": "node scripts/licenses.mjs --write",
-    "licenses:check": "node scripts/licenses.mjs --check"
+    "licenses:check": "node scripts/licenses.mjs --check",
+    "android:assets": "node --experimental-strip-types scripts/android-assets.mjs",
+    "android:sync": "vite build && cap sync android",
+    "build:android": "node scripts/build-android.mjs",
+    "build:android:test": "node scripts/build-android.mjs --test"
   },
   "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
     "pixi.js": "8.23.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.7.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",

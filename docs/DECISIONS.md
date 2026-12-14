@@ -101,6 +101,37 @@ Each entry: the decision, the options considered and the reason. Newest last.
   Canvas fallback keeps the game playable on rare devices without WebGL, at reduced effects
   (no filters or meshes). Verified in Phase 0 in a viewer with WebGL disabled.
 
+## D-018 Capacitor 8.7.1, not 9.2.0 (Android packaging, moved up from Phase 10)
+
+- Options: Capacitor 9.2.0 (latest, 9.0.0 released 30 November 2026); Capacitor 8.7.1 (latest 8.x,
+  still maintained, released 11 December 2026).
+- Chosen: 8.7.1. The spec's stack and requirements (Android Studio Otter, Node 22) name Capacitor 8,
+  and 9 is two weeks old. Upgrade deliberately in Phase 10 after reading its migration guide.
+- The owner asked for an APK right after Phase 0, so Android packaging was pulled forward.
+
+## D-019 Shared debug signing key in the repository
+
+- `android/app/debug.keystore` (password `android`) signs every test APK, locally and in CI, so a new
+  build installs over the previous one instead of failing on a signature mismatch. It is not a
+  secret and grants nothing. Store releases (Phase 10) use a separate key that is never committed.
+
+## D-020 Android app shape
+
+- App id `app.runeblade.arena` (changeable before any store release), landscape only
+  (`sensorLandscape`), system bars hidden with swipe-to-peek, screen kept on in `MainActivity`,
+  dark launch theme, Hebrew app name in `values-iw`. Capacitor's SystemBars plugin handles
+  edge-to-edge insets (`insetsHandling: css`), which the game's `env(safe-area-inset-*)` CSS uses.
+- Icons and splash screens are rendered from the rune emblem by `npm run android:assets`
+  (Playwright rasterizes the SVGs) and committed.
+- The back button still closes the app; it opens the pause menu once that exists (Phase 5).
+
+## D-021 Where the APK is built
+
+- The Android SDK and Google's Maven repository are not reachable from the agent's workspace, so
+  the APK builds either in GitHub Actions (`.github/workflows/android.yml`, free for public
+  repositories, publishes a pre-release per build) or on any machine with Android Studio
+  (`npm run build:android`).
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

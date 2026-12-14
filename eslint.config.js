@@ -63,6 +63,8 @@ export default defineConfig(
       'test-results/**',
       'playwright-report/**',
       'coverage/**',
+      'android/**',
+      'dist-android/**',
     ],
   },
   js.configs.recommended,

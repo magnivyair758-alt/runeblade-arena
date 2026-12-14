@@ -7,10 +7,12 @@ Policy (SPEC §2): permissive licenses only (MIT, Apache-2.0, BSD-2-Clause, BSD-
 GPL, AGPL, LGPL, SSPL and unknown licenses are rejected. Every asset in the game itself
 (art, audio, music) is generated in code; fonts will be self-hosted under the SIL Open Font License.
 
-## Shipped in the game (12)
+## Shipped in the game (15)
 
 | Package | Version | License |
 | --- | --- | --- |
+| @capacitor/android | 8.7.1 | MIT |
+| @capacitor/core | 8.7.1 | MIT |
 | @types/earcut | 3.0.0 | MIT |
 | @webgpu/types | 0.1.74 | BSD-3-Clause |
 | @xmldom/xmldom | 0.8.15 | MIT |
@@ -23,8 +25,9 @@ GPL, AGPL, LGPL, SSPL and unknown licenses are rejected. Every asset in the game
 | parse-svg-path | 0.2.0 | MIT |
 | pixi.js | 8.23.0 | MIT |
 | tiny-lru | 11.4.7 | BSD-3-Clause |
+| tslib | 2.9.1 | 0BSD |
 
-## Development and build tools only (160)
+## Development and build tools only (234)
 
 These never reach players: they build, test or lint the game.
 
@@ -32,6 +35,7 @@ These never reach players: they build, test or lint the game.
 | --- | --- | --- |
 | @cacheable/memory | 2.2.0 | MIT |
 | @cacheable/utils | 2.5.0 | MIT |
+| @capacitor/cli | 8.7.1 | MIT |
 | @eslint-community/eslint-utils | 4.10.1 | MIT |
 | @eslint-community/regexpp | 4.12.4 | MIT |
 | @eslint/config-array | 0.23.7 | Apache-2.0 |
@@ -45,6 +49,14 @@ These never reach players: they build, test or lint the game.
 | @humanfs/types | 0.15.0 | Apache-2.0 |
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 |
+| @ionic/cli-framework-output | 2.2.8 | MIT |
+| @ionic/utils-array | 2.1.6 | MIT |
+| @ionic/utils-fs | 3.1.7 | MIT |
+| @ionic/utils-object | 2.1.6 | MIT |
+| @ionic/utils-process | 2.1.12 | MIT |
+| @ionic/utils-stream | 3.1.7 | MIT |
+| @ionic/utils-subprocess | 3.0.1 | MIT |
+| @ionic/utils-terminal | 2.3.5 | MIT |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |
 | @jridgewell/resolve-uri | 3.1.3 | MIT |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT |
@@ -73,8 +85,10 @@ These never reach players: they build, test or lint the game.
 | @types/chai | 5.2.3 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/estree | 1.0.11 | MIT |
+| @types/fs-extra | 8.1.5 | MIT |
 | @types/json-schema | 7.0.15 | MIT |
 | @types/node | 26.6.12 | MIT |
+| @types/slice-ansi | 4.0.0 | MIT |
 | @typescript-eslint/eslint-plugin | 8.75.0 | MIT |
 | @typescript-eslint/parser | 8.75.0 | MIT |
 | @typescript-eslint/project-service | 8.75.0 | MIT |
@@ -87,18 +101,36 @@ These never reach players: they build, test or lint the game.
 | @typescript-eslint/visitor-keys | 8.75.0 | MIT |
 | @vitest/mocker | 5.1.2 | MIT |
 | @vitest/spy | 5.1.2 | MIT |
+| @xmldom/xmldom | 0.9.12 | MIT |
 | acorn | 8.19.2 | MIT |
 | acorn-jsx | 5.3.2 | MIT |
 | ajv | 6.15.0 | MIT |
+| ansi-regex | 5.0.1 | MIT |
+| ansi-styles | 4.3.0 | MIT |
 | assertion-error | 2.0.1 | MIT |
+| astral-regex | 2.0.0 | MIT |
+| at-least-node | 1.0.0 | ISC |
 | balanced-match | 4.0.4 | MIT |
+| base64-js | 1.5.1 | MIT |
+| big-integer | 1.6.52 | Unlicense |
+| bplist-creator | 0.1.0 | MIT |
+| bplist-parser | 0.3.2 | MIT |
+| bplist-parser | 0.3.1 | MIT |
 | brace-expansion | 5.1.4 | MIT |
+| buffer-crc32 | 0.2.13 | MIT |
 | cacheable | 2.5.0 | MIT |
 | chai | 6.3.0 | MIT |
+| color-convert | 2.0.1 | MIT |
+| color-name | 1.1.4 | MIT |
+| commander | 12.1.0 | MIT |
 | cross-spawn | 7.1.2 | MIT |
 | debug | 4.4.3 | MIT |
 | deep-is | 0.1.4 | MIT |
+| define-lazy-prop | 2.0.0 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
+| elementtree | 0.1.7 | Apache-2.0 |
+| emoji-regex | 8.0.0 | MIT |
+| env-paths | 2.2.1 | MIT |
 | es-module-lexer | 2.3.2 | MIT |
 | escape-string-regexp | 4.0.0 | MIT |
 | eslint | 10.17.0 | MIT |
@@ -114,26 +146,39 @@ These never reach players: they build, test or lint the game.
 | fast-deep-equal | 3.1.3 | MIT |
 | fast-json-stable-stringify | 2.1.0 | MIT |
 | fast-levenshtein | 2.0.6 | MIT |
+| fd-slicer | 1.1.0 | MIT |
 | fdir | 6.5.0 | MIT |
 | file-entry-cache | 11.1.5 | MIT |
 | find-up | 5.0.0 | MIT |
 | flat-cache | 6.1.23 | MIT |
 | flatted | 3.6.1 | ISC |
+| fs-extra | 9.1.0 | MIT |
+| fs-extra | 11.4.1 | MIT |
 | fsevents | 2.3.3 | MIT |
+| glob | 15.0.3 | BlueOak-1.0.0 |
 | glob-parent | 6.0.2 | ISC |
 | globals | 17.15.0 | MIT |
+| graceful-fs | 4.2.12 | BlueOak-1.0.0 |
 | hashery | 1.5.1 | MIT |
 | hookified | 1.15.1 | MIT |
 | hookified | 2.2.0 | MIT |
 | ignore | 7.0.17 | MIT |
 | ignore | 5.3.2 | MIT |
 | imurmurhash | 0.1.4 | MIT |
+| inherits | 2.0.4 | ISC |
+| ini | 4.1.3 | ISC |
+| is-docker | 2.2.1 | MIT |
 | is-extglob | 2.1.1 | MIT |
+| is-fullwidth-code-point | 3.0.0 | MIT |
 | is-glob | 4.0.3 | MIT |
+| is-wsl | 2.2.0 | MIT |
 | isexe | 2.0.0 | ISC |
 | json-schema-traverse | 0.4.1 | MIT |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT |
+| jsonfile | 6.2.1 | MIT |
 | keyv | 5.6.0 | MIT |
+| kleur | 4.1.5 | MIT |
+| kleur | 3.0.3 | MIT |
 | levn | 0.4.1 | MIT |
 | lightningcss | 1.33.0 | MPL-2.0 |
 | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 |
@@ -153,43 +198,90 @@ These never reach players: they build, test or lint the game.
 | ms | 2.1.3 | MIT |
 | nanoid | 3.3.20 | MIT |
 | napi-windows-process-start-time | 0.1.0 | MIT |
+| native-run | 2.1.0 | MIT |
 | natural-compare | 1.4.0 | MIT |
 | obug | 3.0.0 | MIT |
+| open | 8.4.2 | MIT |
 | optionator | 0.9.4 | MIT |
 | p-limit | 3.1.0 | MIT |
 | p-locate | 5.0.0 | MIT |
+| package-json-from-dist | 1.0.1 | BlueOak-1.0.0 |
 | path-exists | 4.0.0 | MIT |
 | path-key | 3.1.1 | MIT |
+| path-scurry | 4.1.2 | BlueOak-1.0.0 |
+| pend | 1.2.0 | MIT |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 4.0.7 | MIT |
 | playwright | 1.66.0 | Apache-2.0 |
 | playwright-core | 1.66.0 | Apache-2.0 |
+| plist | 3.1.1 | MIT |
 | postcss | 8.5.35 | MIT |
 | prelude-ls | 1.2.1 | MIT |
 | prettier | 3.10.3 | MIT |
+| prompts | 2.4.2 | MIT |
 | punycode | 2.3.1 | MIT |
 | qified | 0.10.1 | MIT |
+| readable-stream | 3.6.2 | MIT |
+| rimraf | 6.1.5 | BlueOak-1.0.0 |
 | rolldown | 1.4.0 | MIT |
+| safe-buffer | 5.2.1 | MIT |
+| sax | 1.1.4 | ISC |
 | semver | 7.8.6 | ISC |
 | shebang-command | 2.0.0 | MIT |
 | shebang-regex | 3.0.0 | MIT |
+| signal-exit | 3.0.7 | ISC |
+| simple-plist | 1.3.1 | MIT |
+| sisteransi | 1.0.5 | MIT |
+| slice-ansi | 4.0.0 | MIT |
 | source-map-js | 1.3.0 | BSD-3-Clause |
+| split2 | 4.2.0 | ISC |
 | std-env | 4.3.0 | MIT |
+| stream-buffers | 2.2.0 | Unlicense |
+| string_decoder | 1.4.0 | MIT |
+| string-width | 4.2.3 | MIT |
+| strip-ansi | 6.0.1 | MIT |
+| tar | 8.1.8 | BlueOak-1.0.0 |
+| through2 | 4.0.2 | MIT |
 | tinybench | 6.2.5 | MIT |
 | tinyexec | 1.5.1 | MIT |
 | tinyglobby | 0.2.17 | MIT |
+| tree-kill | 1.2.2 | MIT |
 | ts-api-utils | 2.5.0 | MIT |
 | type-check | 0.4.0 | MIT |
 | typescript | 6.0.3 | Apache-2.0 |
 | typescript-eslint | 8.75.0 | MIT |
 | undici-types | 8.9.0 | MIT |
+| universalify | 2.0.1 | MIT |
+| untildify | 4.0.0 | MIT |
 | uri-js | 4.4.1 | BSD-2-Clause |
+| util-deprecate | 1.0.2 | MIT |
 | vite | 8.4.3 | MIT |
 | vitest | 5.1.2 | MIT |
 | which | 2.0.2 | ISC |
 | why-is-node-running | 3.2.1 | MIT |
 | word-wrap | 1.2.5 | MIT |
+| wrap-ansi | 7.0.0 | MIT |
+| xcode | 4.0.0 | Apache-2.0 |
+| xml2js | 0.6.2 | MIT |
+| xmlbuilder | 11.0.1 | MIT |
+| xmlbuilder | 15.1.1 | MIT |
+| yauzl | 2.10.0 | MIT |
 | yocto-queue | 0.1.0 | MIT |
+
+## Native libraries in the Android app (8)
+
+Compiled into the APK by Gradle, with their AndroidX dependencies (all Apache-2.0).
+
+| Package | Version | License |
+| --- | --- | --- |
+| androidx.appcompat:appcompat | 1.7.1 | Apache-2.0 |
+| androidx.coordinatorlayout:coordinatorlayout | 1.3.0 | Apache-2.0 |
+| androidx.core:core | 1.17.0 | Apache-2.0 |
+| androidx.core:core-splashscreen | 1.2.0 | Apache-2.0 |
+| androidx.activity:activity | 1.11.0 | Apache-2.0 |
+| androidx.fragment:fragment | 1.8.9 | Apache-2.0 |
+| androidx.webkit:webkit | 1.14.0 | Apache-2.0 |
+| org.apache.cordova:framework | 14.0.1 | Apache-2.0 |
 
 ## Reviewed exceptions (12)
 

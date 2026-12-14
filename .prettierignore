@@ -8,3 +8,6 @@ coverage/
 package-lock.json
 SPEC.md
 THIRD_PARTY_LICENSES.md
+android/
+dist-android/
+capacitor.config.json

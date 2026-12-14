@@ -26,9 +26,20 @@ Phase 0: Foundations
 - CI: GitHub Actions workflow for check, e2e, build and GitHub Pages deploy.
 - Favicon generated at build time from the rune sigil code.
 
+Android packaging (pulled forward from Phase 10 at the owner's request)
+
+- Capacitor 8.7.1 Android project: landscape, full screen with hidden system bars, screen kept on,
+  dark launch theme, Hebrew app name, icons and splash screens rendered from the rune emblem,
+  shared debug signing key, version code from package.json plus the CI run number.
+- `npm run build:android` / `build:android:test` (with the FPS overlay) and a GitHub Actions
+  workflow that builds the test APK and publishes it as a pre-release.
+- Checked here: MainActivity compiles against the AndroidX API shapes, build.gradle parses, Capacitor
+  sync works. Not yet built: the Android SDK is not reachable from this workspace (see D-021).
+
 ## In progress
 
-Nothing. Waiting for "next" to start Phase 1.
+The first APK build, waiting for a build machine: GitHub Actions or allowed Android hosts.
+Then waiting for "next" to start Phase 1.
 
 ## Next: Phase 1, one perfect hit
 
@@ -52,5 +63,7 @@ and Dash buttons. Done when hitting the dummy feels punchy within 10 seconds and
 - Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
   in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
   draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.
+- Android: back button closes the app until the pause menu exists (Phase 5); haptics plugin in
+  Phase 8; store signing and Play listing in Phase 10.
 - A private preview page of this build exists (CSP-safe preview mode); GitHub Pages replaces it
   once a repository is set up.

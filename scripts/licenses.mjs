@@ -7,7 +7,7 @@
  *   node scripts/licenses.mjs --check   fail if a license is rejected or the file is out of date
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const OUTPUT = 'THIRD_PARTY_LICENSES.md';
 
@@ -93,6 +93,28 @@ for (const p of packages) {
   );
 }
 
+/**
+ * Native libraries that ship inside the Android APK, with versions from android/variables.gradle.
+ * All Apache-2.0 (AndroidX, Apache Cordova); Capacitor's own Android library is in the npm list.
+ */
+function nativeAndroid() {
+  const file = 'android/variables.gradle';
+  if (!existsSync(file)) return [];
+  const versions = Object.fromEntries(
+    [...readFileSync(file, 'utf8').matchAll(/(\w+)\s*=\s*'([^']+)'/g)].map((m) => [m[1], m[2]]),
+  );
+  return [
+    ['androidx.appcompat:appcompat', 'androidxAppCompatVersion'],
+    ['androidx.coordinatorlayout:coordinatorlayout', 'androidxCoordinatorLayoutVersion'],
+    ['androidx.core:core', 'androidxCoreVersion'],
+    ['androidx.core:core-splashscreen', 'coreSplashScreenVersion'],
+    ['androidx.activity:activity', 'androidxActivityVersion'],
+    ['androidx.fragment:fragment', 'androidxFragmentVersion'],
+    ['androidx.webkit:webkit', 'androidxWebkitVersion'],
+    ['org.apache.cordova:framework', 'cordovaAndroidVersion'],
+  ].map(([name, key]) => ({ name, version: versions[key] ?? '?', license: 'Apache-2.0' }));
+}
+
 function table(rows) {
   const lines = ['| Package | Version | License |', '| --- | --- | --- |'];
   for (const p of rows) lines.push(`| ${p.name} | ${p.version} | ${p.license} |`);
@@ -119,6 +141,12 @@ ${table(shipped)}
 These never reach players: they build, test or lint the game.
 
 ${table(dev)}
+
+## Native libraries in the Android app (${nativeAndroid().length})
+
+Compiled into the APK by Gradle, with their AndroidX dependencies (all Apache-2.0).
+
+${table(nativeAndroid())}
 
 ## Reviewed exceptions (${exceptions.length})
 

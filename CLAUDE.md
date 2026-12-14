@@ -69,6 +69,12 @@ No Playwright browser download? Use an installed Chrome: `PW_CHANNEL=chrome npm 
 - Keep docs/PROGRESS.md current (done, in progress, next, known issues) before long sessions end.
 - Never commit secrets: `.env.local` is git-ignored; `.env.example` documents variables.
 
+## Android
+
+`android/` is the Capacitor 8 project; edit native files by hand only for app shape (manifest,
+MainActivity, themes). `npx cap sync android` copies dist/ in and regenerates the git-ignored
+`capacitor-cordova-android-plugins`. CI workflow `android.yml` builds and publishes test APKs.
+
 ## Build modes
 
 `__DEBUG__` is true in `vite` dev, `--mode debug` and `--mode preview`. `--mode preview` also sets

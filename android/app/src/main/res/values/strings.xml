@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Runeblade Arena</string>
+    <string name="title_activity_main">Runeblade Arena</string>
+    <string name="package_name">app.runeblade.arena</string>
+    <string name="custom_url_scheme">app.runeblade.arena</string>
+</resources>

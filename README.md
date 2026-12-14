@@ -49,6 +49,23 @@ between English and Hebrew instantly.
 Playwright needs a browser: `npx playwright install chromium`, or use an installed Chrome with
 `PW_CHANNEL=chrome npm run test:e2e`.
 
+## Android APK
+
+Built with Capacitor 8. Requirements: JDK 21 and the Android SDK (both come with Android Studio
+Otter 2025.2.1 or newer; set `ANDROID_HOME` if Gradle cannot find the SDK).
+
+```bash
+npm run build:android        # dist-android/RunebladeArena-<version>.apk
+npm run build:android:test   # same, with the FPS and timing overlay for device testing
+```
+
+Without Android Studio: push to GitHub and the `Android APK` workflow builds the test APK on every
+push to `main` and publishes it under Releases. To install on a phone, download the `.apk`, let the
+browser install unknown apps when Android asks, and open the file. Every build is signed with the
+same debug key (`android/app/debug.keystore`), so new builds install over old ones.
+
+`npm run android:assets` re-renders the launcher icons and splash screens from the rune emblem.
+
 ## Deploying to GitHub Pages (free)
 
 1. Push this folder to a public GitHub repository, branch `main`.
@@ -74,6 +91,7 @@ src/
 tests/       Vitest
 e2e/         Playwright
 tools/       build-time tools (icons from rune code)
+android/     Capacitor Android project (Java activity, resources, Gradle)
 scripts/     screenshots, license check
 docs/        PLAN, ARCHITECTURE, DECISIONS, PROGRESS
 ```
