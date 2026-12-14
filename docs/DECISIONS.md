@@ -159,6 +159,19 @@ Each entry: the decision, the options considered and the reason. Newest last.
   (460 units); dragging from Attack more than 18 px aims by hand. On touch, control hints move to
   the top of the screen so they never cover the buttons or the joystick.
 
+## D-025 In-app update button (Android test builds)
+
+- Requested by the owner. The Android app shows an Update button in the top corner. At start it
+  asks the public GitHub releases API (no account, no key, no cost) for the newest
+  `android-build-N` pre-release and turns gold when N is above the installed build
+  (version code modulo 1000). A tap downloads the APK into the app cache through the native
+  `AppUpdater` plugin and opens Android's installer; Android always asks the player to confirm,
+  and the first time it asks to allow installs from this app (REQUEST_INSTALL_PACKAGES).
+- Only https downloads under this repository's release path are accepted, in both TypeScript and
+  Java. The request sends nothing about the player; it reveals the device's IP address to GitHub,
+  as any download from the Releases page does. The web build has no button: it is always current.
+- Store builds (Phase 10) drop this button; the store handles updates.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

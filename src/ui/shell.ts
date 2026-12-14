@@ -55,6 +55,7 @@ export class Shell {
   private readonly loading = el('div', 'loading');
   private readonly languageButton = el('button', 'chip');
   private readonly fullscreenButton = el('button', 'chip');
+  private readonly corner = el('div', 'corner');
   private device: InputDevice;
   private movedS = 0;
   /** Called on every shell button press, for the UI click sound. */
@@ -65,7 +66,7 @@ export class Shell {
     this.root = root;
     this.device = device;
 
-    const corner = el('div', 'corner');
+    const corner = this.corner;
     this.languageButton.type = 'button';
     this.languageButton.dataset.uiControl = '';
     this.languageButton.addEventListener('click', () => {
@@ -99,6 +100,11 @@ export class Shell {
     this.unsubscribe = onLanguageChange(() => {
       this.renderText();
     });
+  }
+
+  /** Adds a button at the start of the corner controls. */
+  addCornerButton(button: HTMLElement): void {
+    this.corner.prepend(button);
   }
 
   /** Switches hints to the device the player just used, and shows them again. */

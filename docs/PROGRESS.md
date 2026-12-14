@@ -58,6 +58,12 @@ Phase 1: One perfect hit
 - tests: 78 unit tests; e2e adds combo-hits-dummy, dash and sound-loading checks. Screenshots of
   wind-up, contact, finisher impact, dash and phone attack reviewed.
 
+Update button (owner's request, D-025)
+
+- The Android app checks GitHub for a newer test build, marks the Update button, and downloads and
+  installs it on a tap. Native plugin `AppUpdaterPlugin.java`; web side `platform/updater.ts` and
+  `ui/updateButton.ts`. Touch hints moved to the top-left corner.
+
 ## In progress
 
 Nothing. Waiting for "next" to start Phase 2.

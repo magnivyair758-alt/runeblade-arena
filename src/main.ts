@@ -28,6 +28,7 @@ import { stepWorld } from './sim/step';
 import { spawnDummy, spawnPlayerFighter, World } from './sim/world';
 import { detectLanguage, setLanguage } from './ui/i18n';
 import { Shell } from './ui/shell';
+import { UpdateButton } from './ui/updateButton';
 
 /** Seed of the Phase 0 sandbox world. */
 const SANDBOX_SEED = 0x5eed;
@@ -93,6 +94,13 @@ async function boot(): Promise<void> {
   shell.onUiClick = () => {
     audio.play('uiClick');
   };
+  const updateButton = UpdateButton.create(() => {
+    audio.play('uiClick');
+  });
+  if (updateButton) {
+    shell.addCornerButton(updateButton.element);
+    void updateButton.checkQuietly();
+  }
 
   const world = new World({ seed: SANDBOX_SEED, arena: TRAINING_SANCTUM });
   const fighter = spawnPlayerFighter(world, 0);

@@ -22,5 +22,12 @@
   "key.space": "Space",
   "control.padAttack": "RT",
   "control.padDash": "A",
-  "weapon.runeblade": "Runeblade"
+  "weapon.runeblade": "Runeblade",
+  "update.button": "Update",
+  "update.checking": "Checking…",
+  "update.latest": "Up to date",
+  "update.available": "Update to build {build}",
+  "update.downloading": "Downloading {percent}%",
+  "update.permission": "Allow installs, then tap again",
+  "update.failed": "Update failed"
 }

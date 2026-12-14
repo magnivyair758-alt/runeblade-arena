@@ -343,9 +343,27 @@ kbd,
 .hint[data-device='touch'] {
   top: calc(var(--safe-top) + 12px);
   bottom: auto;
+  left: calc(var(--safe-left) + 12px);
+  transform: none;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
   white-space: normal;
-  max-width: min(520px, 60vw);
+  max-width: min(480px, 50vw);
+}
+
+/* Update button (Android app): gold when a newer build is waiting. */
+.update-chip[data-state='available'] {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 14px rgb(233 196 106 / 35%);
+}
+
+.update-chip[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.hint[data-device='touch'][hidden] {
+  transform: translateY(-12px);
 }

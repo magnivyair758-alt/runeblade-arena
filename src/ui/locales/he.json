@@ -22,5 +22,12 @@
   "key.space": "רווח",
   "control.padAttack": "RT",
   "control.padDash": "A",
-  "weapon.runeblade": "להב הרונות"
+  "weapon.runeblade": "להב הרונות",
+  "update.button": "עדכון",
+  "update.checking": "בודק…",
+  "update.latest": "הגרסה הכי חדשה",
+  "update.available": "עדכון לגרסה {build}",
+  "update.downloading": "מוריד {percent}%",
+  "update.permission": "אשרו התקנה ולחצו שוב",
+  "update.failed": "העדכון נכשל"
 }
