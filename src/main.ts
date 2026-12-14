@@ -4,23 +4,28 @@
  */
 
 import './ui/styles.css';
+import { AudioEngine } from './audio/engine';
+import { GameAudio } from './audio/gameAudio';
 import { MAX_CATCH_UP_TICKS, VIEW_HEIGHT, VIEW_WIDTH } from './config/constants';
 import { autoQualityTier, defaultFpsCap, QUALITY_TIERS } from './config/quality';
 import { TRAINING_SANCTUM } from './content/arenas';
-import { TICK_MS, TUNING } from './content/tuning';
+import { secondsToTicks, TICK_MS, TUNING } from './content/tuning';
 import { FrameStats } from './core/frameStats';
 import { createInputFrame } from './core/inputFrame';
 import { FixedStepLoop } from './core/loop';
 import { RafDriver } from './core/raf';
+import { createAimTargets } from './input/aimAssist';
 import { InputManager } from './input/inputManager';
 import { detectDevice } from './platform/device';
+import { Haptics } from './platform/haptics';
+import { readSafeArea } from './platform/safeArea';
 import { loadSetting } from './platform/storage';
 import { installTouchDefenses } from './platform/touchDefense';
 import { GameRenderer, type ScreenPoint } from './render/gameRenderer';
 import { createRenderApp, type RenderApp } from './render/renderApp';
 import { createViewportFit, fitView } from './render/viewport';
 import { stepWorld } from './sim/step';
-import { spawnPlayerFighter, World } from './sim/world';
+import { spawnDummy, spawnPlayerFighter, World } from './sim/world';
 import { detectLanguage, setLanguage } from './ui/i18n';
 import { Shell } from './ui/shell';
 
@@ -76,13 +81,31 @@ async function boot(): Promise<void> {
     return;
   }
 
+  const audio = new AudioEngine();
+  const audioReady = audio.renderAll();
+  const unlockAudio = (): void => {
+    audio.unlock();
+  };
+  for (const type of ['pointerdown', 'keydown', 'touchend'] as const) {
+    window.addEventListener(type, unlockAudio, { capture: true, passive: true });
+  }
+  const haptics = new Haptics();
+  shell.onUiClick = () => {
+    audio.play('uiClick');
+  };
+
   const world = new World({ seed: SANDBOX_SEED, arena: TRAINING_SANCTUM });
-  spawnPlayerFighter(world, 0);
-  const game = new GameRenderer(render, world, floorResolution(render.resolution));
-  game.layout(render.app.screen.width, render.app.screen.height);
-  render.app.renderer.on('resize', (w: number, h: number) => {
-    game.layout(w, h);
-  });
+  const fighter = spawnPlayerFighter(world, 0);
+  // Training dummies in a loose arc ahead of the spawn point.
+  for (const [dx, dy] of [
+    [300, 0],
+    [250, -170],
+    [250, 170],
+  ] as const) {
+    spawnDummy(world, world.actors.x[fighter] + dx, world.actors.y[fighter] + dy);
+  }
+  const game = new GameRenderer(render, world, floorResolution(render.resolution), tier);
+  const aimTargets = createAimTargets(world.actors.capacity);
 
   const aimOrigin: ScreenPoint = { x: 0, y: 0 };
   const input = new InputManager({
@@ -90,9 +113,49 @@ async function boot(): Promise<void> {
     tuning: TUNING.input,
     initialDevice: device.touchPrimary ? 'touch' : 'keyboardMouse',
     getAimOrigin: () => game.localAimOrigin(aimOrigin),
+    getAimTargets: () => aimTargets,
     now: () => performance.now(),
   });
+  input.aimAssist = { ...TUNING.aimAssist };
   input.attach();
+
+  const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  const layout = (w: number, h: number): void => {
+    game.layout(w, h);
+    readSafeArea(insets);
+    input.touch.buttons.layout(w, h, insets.right, insets.bottom);
+  };
+  layout(render.app.screen.width, render.app.screen.height);
+  render.app.renderer.on('resize', layout);
+
+  const screenPoint: ScreenPoint = { x: 0, y: 0 };
+  const panOf = (x: number, y: number): number => {
+    const p = game.worldToScreen(x, y, screenPoint);
+    return ((p.x / Math.max(1, game.fit.screenW)) * 2 - 1) * 0.7;
+  };
+  const sounds = new GameAudio(audio, haptics, world, panOf, (ms, strong, weak) => {
+    input.gamepad.rumble(ms, strong, weak);
+  });
+  game.onFootstep = (screenX) => {
+    sounds.footstep(((screenX / Math.max(1, game.fit.screenW)) * 2 - 1) * 0.7);
+  };
+  const dashCooldownTicks = secondsToTicks(TUNING.dash.cooldownS);
+
+  /** Positions of everything the local fighter can target, for smart aim and aim assist. */
+  const refreshAimTargets = (): void => {
+    const a = world.actors;
+    const me = world.playerActor[0];
+    aimTargets.count = 0;
+    if (me < 0) return;
+    aimTargets.x = a.x[me];
+    aimTargets.y = a.y[me];
+    for (let i = 0; i < a.highWater; i++) {
+      if (i === me || a.alive[i] !== 1 || a.team[i] === a.team[me]) continue;
+      aimTargets.xs[aimTargets.count] = a.x[i];
+      aimTargets.ys[aimTargets.count] = a.y[i];
+      aimTargets.count++;
+    }
+  };
 
   const updateFocusHint = (): void => {
     shell.setFocusHint(
@@ -116,8 +179,14 @@ async function boot(): Promise<void> {
     onTick: () => {
       const start = performance.now();
       game.interpolation.capture(world.actors);
+      refreshAimTargets();
       input.sample(world.tick, frames[0]);
       stepWorld(world, frames);
+      const events = world.events;
+      for (let k = 0; k < events.count; k++) {
+        game.handleEvent(events.items[k]);
+        sounds.handleEvent(events.items[k]);
+      }
       stats.recordTick(performance.now() - start);
     },
     onRender: (alpha, frameMs, now) => {
@@ -127,12 +196,16 @@ async function boot(): Promise<void> {
         mouse.x = input.mouse.x;
         mouse.y = input.mouse.y;
       }
+      const me = world.playerActor[0];
+      input.touch.buttons.dashCooldown =
+        me >= 0 ? world.actors.dashCooldown[me] / dashCooldownTicks : 0;
       game.draw({
         alpha,
         nowMs: now,
         frameMs,
         device: input.activeDevice,
         joystick: input.touch.joystick,
+        buttons: input.touch.buttons,
         mouse: useMouse ? mouse : null,
       });
       render.app.render();
@@ -146,6 +219,7 @@ async function boot(): Promise<void> {
 
   // Render nothing while the page is hidden; resume without a catch-up burst (SPEC §15 battery).
   document.addEventListener('visibilitychange', () => {
+    audio.setHidden(document.hidden);
     if (document.hidden) {
       raf.stop();
     } else {
@@ -154,6 +228,7 @@ async function boot(): Promise<void> {
     }
   });
 
+  await audioReady;
   raf.start();
   shell.setLoading(false);
   updateFocusHint();
@@ -172,6 +247,7 @@ async function boot(): Promise<void> {
       tier,
       device,
       shell,
+      audio,
     });
   }
   document.documentElement.dataset.ready = 'true';

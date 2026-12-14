@@ -14,5 +14,13 @@
   "ui.exitFullscreen": "Exit full screen",
   "ui.language": "Language",
   "lang.other": "עברית",
-  "arena.sanctum": "Training Sanctum"
+  "arena.sanctum": "Training Sanctum",
+  "hint.attack": "Attack",
+  "hint.dash": "Dash",
+  "hint.touchButtons": "Tap the buttons on the right to strike and dash",
+  "key.click": "Left click",
+  "key.space": "Space",
+  "control.padAttack": "RT",
+  "control.padDash": "A",
+  "weapon.runeblade": "Runeblade"
 }

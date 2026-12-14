@@ -28,8 +28,19 @@ const server = spawn(
   {
     stdio: 'ignore',
     shell: true,
+    // Own process group, so stopping it also stops vite behind the shell.
+    detached: process.platform !== 'win32',
   },
 );
+
+function stopServer() {
+  try {
+    if (process.platform === 'win32') server.kill();
+    else process.kill(-server.pid, 'SIGTERM');
+  } catch {
+    // Already gone.
+  }
+}
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
@@ -89,6 +100,40 @@ try {
     await ctx.close();
   }
 
+  // Combat at 1080p: the combo against the training dummy, frame by frame.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    const page = await open(ctx, '?lang=en');
+    const tick = 1000 / 60;
+    await setInput(page, { moveX: 127, aim: 0 });
+    await advance(page, 900);
+    const strike = async () => {
+      await setInput(page, { aim: 0, buttons: 1 });
+      await advance(page, tick);
+      await setInput(page, { aim: 0 });
+    };
+    await strike();
+    await advance(page, 3 * tick);
+    await shot(page, 'combat-1-windup');
+    await advance(page, 3 * tick);
+    await shot(page, 'combat-2-contact');
+    await advance(page, 12 * tick);
+    await shot(page, 'combat-3-recoil');
+    await advance(page, 6 * tick);
+    await strike();
+    await advance(page, 22 * tick);
+    await strike();
+    await advance(page, 11 * tick);
+    await shot(page, 'combat-4-finisher-impact');
+    await advance(page, 10 * tick);
+    await shot(page, 'combat-5-finisher-after');
+    await setInput(page, { moveY: 127, aim: 16384, buttons: 4 });
+    await advance(page, 5 * tick);
+    await shot(page, 'combat-6-dash');
+    await setInput(page, null);
+    await ctx.close();
+  }
+
   // Ultra-wide: the extra width must become border, not arena.
   {
     const ctx = await browser.newContext({ viewport: { width: 2560, height: 1080 } });
@@ -114,6 +159,18 @@ try {
     });
     await advance(page, 600);
     await shot(page, 'phone-landscape-joystick');
+    // Thumb on the joystick, other thumb on Attack.
+    const button = await page.evaluate(() => {
+      const r = document.querySelector('canvas').getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    });
+    const attack = { x: button.w - 24 - 44, y: button.h - 22 - 44, id: 2 };
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ ...thumb, x: thumb.x + 48, y: thumb.y - 30 }, attack],
+    });
+    await advance(page, 7 * (1000 / 60));
+    await shot(page, 'phone-landscape-attack');
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await ctx.close();
   }
@@ -142,5 +199,5 @@ try {
   }
 } finally {
   await browser.close();
-  server.kill();
+  stopServer();
 }

@@ -5,6 +5,8 @@
 
 import { createInputFrame, type InputFrame } from '../core/inputFrame';
 import type { WebGLRenderer } from 'pixi.js';
+import { ActorKind } from '../sim/actors';
+import { SimEventType } from '../sim/events';
 import type { DebugContext } from './context';
 
 export interface TestState {
@@ -17,6 +19,12 @@ export interface TestState {
   view: { x: number; y: number; w: number; h: number; scale: number };
   contextLosses: number;
   paused: boolean;
+  dummies: { x: number; y: number; hp: number; maxHp: number }[];
+  hitStop: number;
+  particles: number;
+  /** Hit events seen since the page loaded. */
+  hits: number;
+  audioReady: boolean;
 }
 
 export interface TestHooks {
@@ -40,9 +48,15 @@ declare global {
 }
 
 export function installTestHooks(ctx: DebugContext): TestHooks {
-  const { world, game, render, input, loop, raf, stats } = ctx;
+  const { world, game, render, input, loop, raf, stats, audio } = ctx;
   let paused = false;
   let clock = 0;
+  let hits = 0;
+  const handle = game.handleEvent.bind(game);
+  game.handleEvent = (e) => {
+    if (e.type === SimEventType.Hit) hits++;
+    handle(e);
+  };
 
   const hooks: TestHooks = {
     version: __APP_VERSION__,
@@ -60,6 +74,13 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
         view: { x: f.viewX, y: f.viewY, w: f.viewW, h: f.viewH, scale: f.scale },
         contextLosses: render.contextLosses,
         paused,
+        dummies: Array.from({ length: a.highWater }, (_, k) => k)
+          .filter((k) => a.alive[k] === 1 && a.kind[k] === ActorKind.Dummy)
+          .map((k) => ({ x: a.x[k], y: a.y[k], hp: a.hp[k], maxHp: a.maxHp[k] })),
+        hitStop: world.hitStop,
+        particles: game.particleCount,
+        hits,
+        audioReady: audio.ready,
       };
     },
     pause() {

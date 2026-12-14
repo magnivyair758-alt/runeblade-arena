@@ -4,6 +4,7 @@
  */
 
 import type { InputTuning } from '../content/tuning';
+import { TouchButtons } from './touchButtons';
 import { TouchJoystick } from './touchJoystick';
 import type { DeviceSample } from './types';
 
@@ -14,6 +15,7 @@ function isTouchLike(e: PointerEvent): boolean {
 export class TouchSource {
   lastActiveAt = Number.NEGATIVE_INFINITY;
   readonly joystick: TouchJoystick;
+  readonly buttons = new TouchButtons();
   private readonly element: HTMLElement;
   private readonly now: () => number;
 
@@ -47,8 +49,11 @@ export class TouchSource {
   sample(out: DeviceSample): DeviceSample {
     out.moveX = this.joystick.valueX;
     out.moveY = this.joystick.valueY;
-    out.hasAim = false;
-    out.buttons = 0;
+    const aim = this.buttons.dragAim;
+    out.hasAim = !Number.isNaN(aim);
+    out.aimX = out.hasAim ? Math.cos(aim) : 0;
+    out.aimY = out.hasAim ? Math.sin(aim) : 0;
+    out.buttons = this.buttons.bits();
     return out;
   }
 
@@ -58,7 +63,10 @@ export class TouchSource {
     if (e.target instanceof HTMLElement && e.target.closest('[data-ui-control]')) return;
     e.preventDefault();
     this.lastActiveAt = this.now();
-    if (this.joystick.down(e.pointerId, e.clientX, e.clientY, window.innerWidth)) {
+    const taken =
+      this.buttons.down(e.pointerId, e.clientX, e.clientY) ||
+      this.joystick.down(e.pointerId, e.clientX, e.clientY, window.innerWidth);
+    if (taken) {
       try {
         this.element.setPointerCapture(e.pointerId);
       } catch {
@@ -69,15 +77,21 @@ export class TouchSource {
 
   private readonly onMove = (e: PointerEvent): void => {
     if (!isTouchLike(e)) return;
-    if (this.joystick.move(e.pointerId, e.clientX, e.clientY)) e.preventDefault();
+    if (
+      this.joystick.move(e.pointerId, e.clientX, e.clientY) ||
+      this.buttons.move(e.pointerId, e.clientX, e.clientY)
+    ) {
+      e.preventDefault();
+    }
   };
 
   private readonly onUp = (e: PointerEvent): void => {
     if (!isTouchLike(e)) return;
-    this.joystick.up(e.pointerId, this.now());
+    if (!this.joystick.up(e.pointerId, this.now())) this.buttons.up(e.pointerId);
   };
 
   private readonly onBlur = (): void => {
     this.joystick.cancel(this.now());
+    this.buttons.cancel();
   };
 }

@@ -3,6 +3,7 @@
  * import src/debug (main.ts loads it behind the __DEBUG__ flag, which the bundler removes).
  */
 
+import type { AudioEngine } from '../audio/engine';
 import type { QualityTier } from '../config/quality';
 import type { FrameStats } from '../core/frameStats';
 import type { InputFrame } from '../core/inputFrame';
@@ -27,4 +28,5 @@ export interface DebugContext {
   readonly tier: QualityTier;
   readonly device: DeviceInfo;
   readonly shell: Shell;
+  readonly audio: AudioEngine;
 }

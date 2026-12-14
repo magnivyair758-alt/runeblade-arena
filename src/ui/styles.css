@@ -338,3 +338,14 @@ kbd,
     font-size: 13px;
   }
 }
+
+/* On touch the bottom corners hold the joystick and the action buttons: hints go to the top. */
+.hint[data-device='touch'] {
+  top: calc(var(--safe-top) + 12px);
+  bottom: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+  max-width: min(520px, 60vw);
+}

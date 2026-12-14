@@ -94,6 +94,19 @@ export class GamepadSource {
     return true;
   }
 
+  /** Dual-rumble on the active pad where supported (SPEC §9.4). */
+  rumble(ms: number, strong: number, weak: number): void {
+    const pads = this.readPads();
+    const pad = pads && this.activeIndex >= 0 ? pads[this.activeIndex] : null;
+    const actuator = pad
+      ? (pad.vibrationActuator as GamepadHapticActuator | null | undefined)
+      : null;
+    if (!actuator) return;
+    actuator
+      .playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
+      .catch(() => undefined);
+  }
+
   private readPads(): readonly (Gamepad | null)[] | null {
     if (this.blocked || typeof navigator.getGamepads !== 'function') return null;
     try {

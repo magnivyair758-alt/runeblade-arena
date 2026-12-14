@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 14 December 2026, end of Phase 0.
+Last updated: 14 December 2026, end of Phase 1.
 
 ## Done
 
@@ -40,18 +40,31 @@ Android packaging (pulled forward from Phase 10 at the owner's request)
   green; the Android workflow built and published RunebladeArena-0.1.0-test.apk (pre-release
   android-build-1). The Pages deploy waits for Pages to be enabled (Settings > Pages > GitHub Actions).
 
+Phase 1: One perfect hit
+
+- sim: Runeblade 3-hit combo from frame data, dash with invulnerability and cooldown, 120 ms input
+  buffer, cancels, training dummies (poise, stagger, reform, drift home), spatial hash broad phase
+  and arc/circle narrow phase, global or local hit-stop, preallocated sim event queue. 15 combat
+  tests; determinism test now includes attacks and dashes.
+- render: swing animation with anticipation and follow-through, slash crescents, pooled additive
+  particles (sparks, glints, chips, dust), impact rings, trauma screen shake with roll and zoom
+  punch, dummy wobble and hit flash, damage numbers, dash streak and footstep dust.
+- audio: synthesized sound engine (D-023) with swing, heavy swing, hit, heavy hit, dash,
+  footstep, UI click and break sounds; stereo position from screen x; pitch rises per combo step.
+- haptics: 15 ms vibration on a heavy hit, shatter pattern on a break, gamepad dual-rumble;
+  VIBRATE permission in the Android manifest.
+- input: touch Attack and Dash buttons with smart aim and drag aim, gamepad aim-assist cone,
+  safe-area layout; hints for Attack and Dash in English and Hebrew.
+- tests: 78 unit tests; e2e adds combo-hits-dummy, dash and sound-loading checks. Screenshots of
+  wind-up, contact, finisher impact, dash and phone attack reviewed.
+
 ## In progress
 
-Nothing. Waiting for "next" to start Phase 1.
+Nothing. Waiting for "next" to start Phase 2.
 
-## Next: Phase 1, one perfect hit
+## Next: Phase 2
 
-Runeblade 3-hit combo (attack data: startup, active, recovery frames; 110-degree arcs; 14/14/24),
-dash with i-frames, input buffer 120 ms and cancels, training dummy with hurtbox, spatial hash and
-arc/circle narrow phase, sim events (hit, dash), hit-stop (50/90 ms), trauma screen shake, hit flash,
-sparks with a pooled particle system, weapon swing trail, damage numbers, Web Audio engine with
-buses and 6 layered sounds (swing, hit cloth, hit armor, dash, footstep, UI click), touch Attack
-and Dash buttons. Done when hitting the dummy feels punchy within 10 seconds and screenshots pass.
+Spells and reactions: see docs/PLAN.md (SPEC §17).
 
 ## Known issues and notes
 
@@ -62,7 +75,9 @@ and Dash buttons. Done when hitting the dummy feels punchy within 10 seconds and
   `npm run bench` (Phase 4) will measure CPU budgets and real-device runs cover the GPU.
 - The decorative border is plain; it gets carved ornament in the Phase 4 art pass.
 - Floor tiles are regular; Phase 4 adds per-biome materials, decals and the light map.
-- PWA, offline and install flow arrive in Phase 8; audio in Phase 1.
+- PWA, offline and install flow arrive in Phase 8.
+- Feel numbers (hit-stop, shake, knockback) are tuned by eye in headless screenshots; they need a
+  play test on a real phone and PC.
 - Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
   in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
   draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.

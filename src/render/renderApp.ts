@@ -19,6 +19,8 @@ export interface Layers {
   readonly projectiles: Container;
   /** Additive particles, trails and glows above the actors. */
   readonly fxAdd: Container;
+  /** In-world text above everything: damage numbers, reaction popups. */
+  readonly worldUi: Container;
   /** Screen space: vignette and the decorative border around the view. */
   readonly screen: Container;
   /** Screen space: HUD and touch controls. */
@@ -69,6 +71,7 @@ export async function createRenderApp(host: HTMLElement, tier: QualityTier): Pro
     actors: layer('actors'),
     projectiles: layer('projectiles'),
     fxAdd: layer('fxAdd', 'add'),
+    worldUi: layer('worldUi'),
     screen: layer('screen'),
     hud: layer('hud'),
   };
@@ -81,6 +84,7 @@ export async function createRenderApp(host: HTMLElement, tier: QualityTier): Pro
     layers.actors,
     layers.projectiles,
     layers.fxAdd,
+    layers.worldUi,
   );
   app.stage.addChild(world, layers.screen, layers.hud);
 

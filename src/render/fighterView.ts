@@ -9,6 +9,14 @@ import { Pool } from '../core/pool';
 import type { SpriteAtlas } from './bake/sprites';
 import type { Layers } from './renderApp';
 
+/** Frame data of the attack being performed, in ticks. */
+export interface SwingTiming {
+  startup: number;
+  active: number;
+  recovery: number;
+  heavy: boolean;
+}
+
 export interface FighterPose {
   /** Ground position (feet) in world units. */
   x: number;
@@ -21,7 +29,20 @@ export interface FighterPose {
   timeS: number;
   dtS: number;
   maxSpeed: number;
+  /** Swing in progress (null when not attacking), its direction and progress in ticks. */
+  swing: SwingTiming | null;
+  swingAim: number;
+  swingTicks: number;
+  comboStep: number;
+  dashing: boolean;
 }
+
+function outEase(k: number): number {
+  return 1 - (1 - k) * (1 - k);
+}
+
+/** Ground distance between footsteps, world units. */
+const STRIDE = 64;
 
 /** Height of the orb's centre above the ground, in world units. */
 const HOVER = 26;
@@ -51,6 +72,9 @@ export class FighterView {
   private trailTimer = 0;
   private bladeAngle = Number.NaN;
   private smoothedSpeed = 0;
+  private strideLeft = STRIDE;
+  /** True on the frame a foot lands (for footstep sound and dust). */
+  stepped = false;
   /** Orb centre on screen in world units, for aim origin and effects. */
   readonly orbPosition = { x: 0, y: 0 };
 
@@ -118,7 +142,6 @@ export class FighterView {
 
     // Squash and stretch along the motion, keeping the orb's lighting fixed.
     const heading = speed > 1 ? Math.atan2(p.vy, p.vx) : this.squash.rotation;
-    this.body.position.set(ox, oy);
     this.body.zIndex = p.y;
     this.squash.rotation = heading;
     this.squash.scale.set(1 + 0.12 * s, 1 - 0.08 * s);
@@ -129,19 +152,65 @@ export class FighterView {
     this.halo.alpha = 0.62 + 0.08 * pulse + 0.12 * s;
     this.halo.scale.set(0.95 + 0.04 * pulse);
 
-    // The blade swings quickly toward the aim, so it reads instantly but never jitters.
+    const reach = p.swing ? this.swingBlade(p) : this.idleBlade(p);
+    // Lean into the swing while the blade is out.
+    const lean = p.swing && reach > BLADE_DISTANCE ? (reach - BLADE_DISTANCE) * 0.4 : 0;
+    this.body.position.set(ox + Math.cos(p.swingAim) * lean, oy + Math.sin(p.swingAim) * lean);
+    const hover = p.swing ? 0 : Math.sin(p.timeS * 5.3) * 1.5;
+    this.blade.position.set(
+      ox + Math.cos(this.bladeAngle) * (reach + hover),
+      oy + Math.sin(this.bladeAngle) * (reach + hover) * 0.92,
+    );
+    this.blade.rotation = this.bladeAngle;
+    const out = p.swing ? Math.max(0, (reach - BLADE_DISTANCE) / 16) : 0;
+    this.blade.scale.set(1 + out * (p.swing?.heavy ? 0.7 : 0.45), 1 + out * 0.3);
+    this.halo.alpha += p.dashing ? 0.25 : 0;
+
+    this.stepped = false;
+    if (!p.dashing && speed > 40) {
+      this.strideLeft -= speed * p.dtS;
+      if (this.strideLeft <= 0) {
+        this.strideLeft += STRIDE;
+        this.stepped = true;
+      }
+    }
+    this.updateTrail(p, speed, ox, oy);
+  }
+
+  /** Outside attacks the blade follows the aim quickly, so it reads at once but never jitters. */
+  private idleBlade(p: FighterPose): number {
     if (Number.isNaN(this.bladeAngle)) this.bladeAngle = p.aim;
     let delta = p.aim - this.bladeAngle;
     delta = Math.atan2(Math.sin(delta), Math.cos(delta));
     this.bladeAngle += delta * Math.min(1, p.dtS * 28);
-    const hover = Math.sin(p.timeS * 5.3) * 1.5;
-    this.blade.position.set(
-      ox + Math.cos(this.bladeAngle) * (BLADE_DISTANCE + hover),
-      oy + Math.sin(this.bladeAngle) * (BLADE_DISTANCE + hover) * 0.92,
-    );
-    this.blade.rotation = this.bladeAngle;
+    return BLADE_DISTANCE;
+  }
 
-    this.updateTrail(p, speed, ox, oy);
+  /**
+   * Swing animation from frame data: anticipation (pull back to the far side) during startup, a
+   * fast sweep through the arc during the active frames, follow-through easing home in recovery.
+   * Returns the blade's distance from the orb.
+   */
+  private swingBlade(p: FighterPose): number {
+    const sw = p.swing as SwingTiming;
+    const side = p.comboStep % 2 === 0 ? 1 : -1;
+    const wind = (sw.heavy ? 1.45 : 1.2) * side;
+    const follow = (sw.heavy ? 1.3 : 1.05) * side;
+    const t = p.swingTicks;
+    if (t < sw.startup) {
+      const k = outEase(t / sw.startup);
+      this.bladeAngle = p.swingAim - wind * k;
+      return BLADE_DISTANCE - 7 * k;
+    }
+    if (t < sw.startup + sw.active) {
+      const k = outEase((t - sw.startup) / sw.active);
+      this.bladeAngle = p.swingAim - wind + (wind + follow) * k;
+      return BLADE_DISTANCE + (sw.heavy ? 22 : 16);
+    }
+    const k = Math.min(1, (t - sw.startup - sw.active) / sw.recovery);
+    const ease = k * k * (3 - 2 * k);
+    this.bladeAngle = p.swingAim + follow * (1 - ease);
+    return BLADE_DISTANCE + (sw.heavy ? 22 : 16) * (1 - ease);
   }
 
   /** Removes every display object of this fighter. */
@@ -163,7 +232,7 @@ export class FighterView {
   private updateTrail(p: FighterPose, speed: number, ox: number, oy: number): void {
     this.trailTimer -= p.dtS;
     if (speed > TRAIL_MIN_SPEED && this.trailTimer <= 0) {
-      this.trailTimer = TRAIL_INTERVAL_S;
+      this.trailTimer = p.dashing ? TRAIL_INTERVAL_S * 0.4 : TRAIL_INTERVAL_S;
       const a = this.trailPool.acquire();
       a.age = 0;
       a.sprite.position.set(ox, oy);
@@ -181,7 +250,7 @@ export class FighterView {
         if (last && last !== a) this.trail[i] = last;
         continue;
       }
-      a.sprite.alpha = 0.42 * (1 - t) * (1 - t);
+      a.sprite.alpha = 0.5 * (1 - t) * (1 - t);
       a.sprite.scale.set(1 - 0.25 * t);
     }
   }

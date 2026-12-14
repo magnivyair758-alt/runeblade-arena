@@ -132,6 +132,33 @@ Each entry: the decision, the options considered and the reason. Newest last.
   repositories, publishes a pre-release per build) or on any machine with Android Studio
   (`npm run build:android`).
 
+## D-022 Combat feel model (Phase 1)
+
+- Attacks are frame data in `content/weapons.ts` (startup, active, recovery ticks; arc radius and
+  half-angle; damage, knockback, poise; lunge). A Swing event fires at the first active tick; hits
+  are tested every active tick against a per-swing hit mask so each target is struck once.
+- Hit-stop freezes the whole world in single player (light 3, heavy 5, kill 8 ticks) because that
+  reads best; with two or more players only the attacker and the target freeze, so nobody else's
+  game stutters. Input pressed during hit-stop is buffered (120 ms) and fires when it ends.
+- Recovery cancels into Dash or the next combo step; the finisher must finish its recovery.
+- Dummies take 60% knockback, regain poise after 1.5 s, refill after 2 s and drift home.
+
+## D-023 Sound is synthesized, not sampled
+
+- Every sound is a recipe of oscillators, filtered noise, FM and envelopes rendered once at load
+  with OfflineAudioContext into 2 to 5 variants each, normalized to -3 dBFS. No audio files, no
+  licensing question, about 150 ms of load time. Playback varies pitch ±6% and level ±2 dB and
+  never repeats the last variant; 4 voices per sound, 32 in all, lowest priority stolen first.
+- Buses SFX, UI, Ambience, Music feed a limiter (compressor at -3 dB, ratio 20). The context is
+  created and resumed on the first gesture and suspended while the page is hidden.
+
+## D-024 Touch layout
+
+- Attack (radius 44 CSS px) and Dash (34) sit bottom right, inside the safe-area insets, with a
+  30% larger touch target. A tap on Attack aims at the nearest target in a 70-degree cone ahead
+  (460 units); dragging from Attack more than 18 px aims by hand. On touch, control hints move to
+  the top of the screen so they never cover the buttons or the joystick.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

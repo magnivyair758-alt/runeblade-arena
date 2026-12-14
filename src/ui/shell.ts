@@ -57,6 +57,8 @@ export class Shell {
   private readonly fullscreenButton = el('button', 'chip');
   private device: InputDevice;
   private movedS = 0;
+  /** Called on every shell button press, for the UI click sound. */
+  onUiClick: (() => void) | null = null;
   private readonly unsubscribe: () => void;
 
   constructor(root: HTMLElement, device: InputDevice) {
@@ -67,6 +69,7 @@ export class Shell {
     this.languageButton.type = 'button';
     this.languageButton.dataset.uiControl = '';
     this.languageButton.addEventListener('click', () => {
+      this.onUiClick?.();
       const next: LanguageCode = currentLanguage() === 'he' ? 'en' : 'he';
       setLanguage(next);
       saveSetting('lang', next);
@@ -77,6 +80,7 @@ export class Shell {
       this.fullscreenButton.type = 'button';
       this.fullscreenButton.dataset.uiControl = '';
       this.fullscreenButton.addEventListener('click', () => {
+        this.onUiClick?.();
         void toggleFullscreen().then(() => {
           this.renderText();
         });
@@ -159,19 +163,27 @@ export class Shell {
         items.push(
           item('hint.move', ...['W', 'A', 'S', 'D'].map((k) => el('kbd', undefined, k))),
           item('hint.aim', glyph(ICON_MOUSE, '', true)),
+          item('hint.attack', el('kbd', undefined, t('key.click'))),
+          item('hint.dash', el('kbd', undefined, t('key.space'))),
         );
         break;
       case 'gamepad':
         items.push(
           item('hint.move', glyph(t('control.leftStick'), 'stick')),
           item('hint.aim', glyph(t('control.rightStick'), 'stick')),
+          item('hint.attack', glyph(t('control.padAttack'), 'stick')),
+          item('hint.dash', glyph(t('control.padDash'), 'stick')),
         );
         break;
       case 'touch':
-        items.push(item('hint.touchMove', glyph(ICON_FINGER, 'stick', true)));
+        items.push(
+          item('hint.touchMove', glyph(ICON_FINGER, 'stick', true)),
+          item('hint.touchButtons', glyph(ICON_FINGER, 'stick', true)),
+        );
         break;
     }
     this.hint.replaceChildren(...items);
+    this.hint.dataset.device = this.device;
     this.hint.hidden = this.movedS >= HINT_HIDE_AFTER_S;
   }
 }

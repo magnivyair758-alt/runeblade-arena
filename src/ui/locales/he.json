@@ -14,5 +14,13 @@
   "ui.exitFullscreen": "יציאה ממסך מלא",
   "ui.language": "שפה",
   "lang.other": "English",
-  "arena.sanctum": "מקדש האימונים"
+  "arena.sanctum": "מקדש האימונים",
+  "hint.attack": "תקיפה",
+  "hint.dash": "זינוק",
+  "hint.touchButtons": "הקישו על הכפתורים מימין כדי להכות ולזנק",
+  "key.click": "לחיצה שמאלית",
+  "key.space": "רווח",
+  "control.padAttack": "RT",
+  "control.padDash": "A",
+  "weapon.runeblade": "להב הרונות"
 }
