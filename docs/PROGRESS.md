@@ -1,0 +1,51 @@
+# Progress
+
+Last updated: 14 December 2026, end of Phase 0.
+
+## Done
+
+Phase 0: Foundations
+
+- Tooling: Vite 8.4.3, TypeScript 6.0.3 strict, ESLint 10 type-checked with sim purity rules,
+  Prettier, Vitest 5, Playwright 1.66; `npm run check`; git from the first commit.
+- Docs: SPEC.md, CLAUDE.md, PLAN, ARCHITECTURE, DECISIONS, PROGRESS, README,
+  THIRD_PARTY_LICENSES (generated and checked).
+- core: fixed-step 60 Hz loop (catch-up cap 5, frame cap by due time), sfc32 RNG, deterministic
+  trig, pools, typed event bus, InputFrame with 6-byte codec, frame stats.
+- sim: struct-of-arrays actor store, fighter movement (Appendix A numbers), world hash.
+- input: keyboard by physical key, mouse aim, standard gamepad, floating multi-touch joystick,
+  last-used device switching for hints.
+- render: PixiJS v8 WebGL, layer stack per SPEC §7.5, fixed 1920x1080 view with decorative
+  border, critically damped camera with 12% look-ahead, interpolation, baked procedural floor with
+  rune sigil and rim-lit walls, glowing placeholder fighter (orb, blade, ring, light, trail),
+  ambient motes, vignette, touch joystick HUD, portrait rotate screen.
+- ui: English and Hebrew with instant RTL switching (saved), control hints, fullscreen and language
+  buttons, loading and fatal-error messages.
+- debug: overlay (F3 or tap) and test hooks; stripped from production builds.
+- tests: 56 unit tests incl. 3,600-tick determinism; 15 e2e tests on desktop and mobile emulation.
+- CI: GitHub Actions workflow for check, e2e, build and GitHub Pages deploy.
+- Favicon generated at build time from the rune sigil code.
+
+## In progress
+
+Nothing. Waiting for "next" to start Phase 1.
+
+## Next: Phase 1, one perfect hit
+
+Runeblade 3-hit combo (attack data: startup, active, recovery frames; 110-degree arcs; 14/14/24),
+dash with i-frames, input buffer 120 ms and cancels, training dummy with hurtbox, spatial hash and
+arc/circle narrow phase, sim events (hit, dash), hit-stop (50/90 ms), trauma screen shake, hit flash,
+sparks with a pooled particle system, weapon swing trail, damage numbers, Web Audio engine with
+buses and 6 layered sounds (swing, hit cloth, hit armor, dash, footstep, UI click), touch Attack
+and Dash buttons. Done when hitting the dummy feels punchy within 10 seconds and screenshots pass.
+
+## Known issues and notes
+
+- Not yet tested on a real phone, desktop GPU or physical gamepad by a person: Phase 0 report asks
+  for that check.
+- GitHub repository and Pages are not set up yet (needs the owner's GitHub account).
+- Headless CI renders WebGL in software, so frame rates there say nothing about real devices;
+  `npm run bench` (Phase 4) will measure CPU budgets and real-device runs cover the GPU.
+- The decorative border is plain; it gets carved ornament in the Phase 4 art pass.
+- Floor tiles are regular; Phase 4 adds per-biome materials, decals and the light map.
+- PWA, offline and install flow arrive in Phase 8; audio in Phase 1.

@@ -1,0 +1,103 @@
+# Decisions
+
+Each entry: the decision, the options considered and the reason. Newest last.
+
+## D-001 TypeScript 6.0.3, not 7.0.2 (Phase 0)
+
+- Options: TypeScript 7.0.2 (latest, native compiler); TypeScript 6.0.3.
+- Chosen: 6.0.3. typescript-eslint 8.75 (latest) supports `typescript >=4.8.4 <6.1.0`; its TS 7
+  support targets 7.1 pre-releases only. Type-aware linting matters more than compiler speed here.
+- Revisit when typescript-eslint supports a stable TypeScript 7.
+
+## D-002 Struct of arrays for entity storage (Phase 0)
+
+- Options: an ECS library, a hand-written ECS, struct of arrays per archetype.
+- Chosen: struct of arrays (`sim/actors.ts`), one store per archetype. Zero allocations,
+  deterministic iteration, trivial hashing, snapshotting and prediction copies. See ARCHITECTURE.md.
+
+## D-003 Menus in vanilla TypeScript (Phase 0)
+
+- Options: vanilla TypeScript with small DOM helpers; Preact.
+- Chosen: vanilla TypeScript. No dependency, smallest bundle, direct control of focus, `dir` and
+  bidi isolation. Revisit only if menu code becomes hard to maintain.
+
+## D-004 Deterministic math module and lint-enforced sim purity (Phase 0)
+
+- Engine `Math.sin/cos/atan2/pow` may differ in the last bits between browsers. `core/dmath`
+  provides table/polynomial trig from IEEE-exact operations; ESLint bans engine trig,
+  `Math.random`, timers and DOM in `src/sim` and `src/content`.
+
+## D-005 `noUncheckedIndexedAccess` off (Phase 0)
+
+- With it on, every typed-array read is `number | undefined`, which floods hot loops with `!` or
+  `?? 0`. Typed arrays are bounds-safe by construction here; arrays of objects are checked
+  explicitly (`length` guards).
+
+## D-006 Debug, preview and production build modes (Phase 0)
+
+- `__DEBUG__` gates `src/debug` behind a dynamic import, so production bundles contain no debug
+  code (checked by grep). E2E tests and screenshots use the debug build and its test hooks
+  (`window.__runeblade`) for exact, frozen-time control. `--mode preview` adds `__CSP_SAFE__`
+  (imports `pixi.js/unsafe-eval`) for hosts whose Content Security Policy blocks eval.
+
+## D-007 Playwright browser channel (Phase 0)
+
+- CI installs Playwright's Chromium. Environments that cannot download it use an installed Chrome
+  with `PW_CHANNEL=chrome`. Headless Chromium renders WebGL with SwiftShader (software); its
+  "GL Driver Message" console warnings are filtered in tests as environment noise.
+
+## D-008 lightningcss (MPL-2.0) allowed as a build-only exception (Phase 0)
+
+- Vite 8, which the spec mandates, depends on lightningcss for CSS minification. MPL-2.0 is not on
+  the spec's permissive list but is not GPL, AGPL or unknown, applies per file, and nothing of it
+  ships in the game. The license script allows it only as a dev dependency and lists it under
+  "Reviewed exceptions". Shipped packages get no exceptions. Flagged to the project owner.
+
+## D-009 Blue Oak Model License accepted as permissive (Phase 0)
+
+- BlueOak-1.0.0 (minimatch, via ESLint) is an OSI-approved permissive license comparable to MIT.
+
+## D-010 Phase 0 sandbox arena (Phase 0)
+
+- "Training Sanctum", 2400 x 1440 units (25 x 15 tiles of 96), a little larger than the
+  1920 x 1080 view so the follow camera and walls are exercised. It becomes the Training arena.
+
+## D-011 Hosting before a GitHub repository exists (Phase 0)
+
+- The CI workflow deploys to GitHub Pages once the project is pushed to a repository with Pages
+  enabled (Settings > Pages > Source: GitHub Actions). Until then, test builds are shared as a
+  private preview page built with `--mode preview`.
+
+## D-012 Icons from the rune code via an SVG recorder (Phase 0)
+
+- `tools/svgRecorder.ts` implements the drawing calls the rune code uses and records SVG paths,
+  so the favicon (and later PWA and store icons) come from the same code as the in-game sigils.
+- Rune art avoids 5- and 6-point stars, which read as real-world symbols; sigils use 8 points.
+
+## D-013 Keyboard by physical key code; arrows also move player 1 in solo (Phase 0)
+
+- `KeyboardEvent.code` keeps WASD in place on Hebrew and other layouts. In local multiplayer
+  (Phase 6) the arrow keys move to player 2 as SPEC §10.1 says.
+
+## D-014 Frame cap by due time (Phase 0)
+
+- The cap schedules frames by due time instead of "skip if too soon", giving a steady 60 fps on
+  90, 120 and 144 Hz displays. A 1e-6 ms tick epsilon absorbs timestamp rounding so 60 Hz
+  displays get exactly one tick per frame.
+
+## D-015 Gamepad API failures disable the gamepad silently (Phase 0)
+
+- Some hosts (cross-origin frames without `allow="gamepad"`) make `getGamepads()` throw. The
+  source then turns itself off; the debug overlay shows "gamepad blocked".
+
+## D-016 System fonts until Phase 5 (Phase 0)
+
+- Phase 0 has almost no text. Rubik, Cinzel and Frank Ruhl Libre (OFL, self-hosted) arrive with the
+  menus in Phase 5, subset to Latin and Hebrew.
+
+## Pending
+
+- Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,
+  `maxRetransmits: 0`) if the installed Trystero exposes the peer connection; otherwise Trystero
+  actions plus 7-input redundancy. Decide after reading the installed Trystero README.
+- Phase 8: vite-plugin-pwa 2.0.0 lists Vite ^8 in its peer range (checked in Phase 0).
