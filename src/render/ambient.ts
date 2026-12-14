@@ -36,7 +36,7 @@ export class AmbientMotes {
     for (let i = 0; i < count; i++) {
       const sprite = new Sprite({ texture, anchor: 0.5, tint });
       sprite.blendMode = 'add';
-      sprite.scale.set(rng.range(0.05, 0.13));
+      sprite.scale.set(rng.range(0.06, 0.16));
       layer.addChild(sprite);
       this.motes.push({
         sprite,
@@ -46,7 +46,7 @@ export class AmbientMotes {
         sway: rng.range(8, 28),
         swayRate: rng.range(0.2, 0.6),
         phase: rng.range(0, Math.PI * 2),
-        baseAlpha: rng.range(0.25, 0.7),
+        baseAlpha: rng.range(0.35, 0.85),
       });
     }
   }

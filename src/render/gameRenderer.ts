@@ -158,7 +158,7 @@ export class GameRenderer {
     if (localFound) this.updateCamera(ctx, dtS);
     this.applyCamera();
 
-    this.sigil.alpha = 0.34 + 0.1 * Math.sin(timeS * 1.3);
+    this.sigil.alpha = 0.62 + 0.14 * Math.sin(timeS * 1.3);
     this.motes.update(timeS, dtS);
     this.touchHud.update(
       ctx.joystick,

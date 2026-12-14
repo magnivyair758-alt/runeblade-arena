@@ -169,10 +169,10 @@ function ring(): Texture {
 function vignette(): Texture {
   const b = createBakeCanvas(256, 256, 1);
   const { ctx } = b;
-  const g = ctx.createRadialGradient(128, 128, 60, 128, 128, 182);
-  g.addColorStop(0, 'rgba(4,3,10,0)');
-  g.addColorStop(0.6, 'rgba(4,3,10,0.22)');
-  g.addColorStop(1, 'rgba(4,3,10,0.72)');
+  const g = ctx.createRadialGradient(128, 128, 52, 128, 128, 182);
+  g.addColorStop(0, 'rgba(3,2,8,0)');
+  g.addColorStop(0.55, 'rgba(3,2,8,0.3)');
+  g.addColorStop(1, 'rgba(3,2,8,0.85)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
   return bakeTexture(b, 'vignette', false);

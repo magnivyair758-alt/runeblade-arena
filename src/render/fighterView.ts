@@ -55,9 +55,9 @@ export class FighterView {
   readonly orbPosition = { x: 0, y: 0 };
 
   constructor(atlas: SpriteAtlas, layers: Layers, teamColor: number) {
-    this.lightPool = new Sprite({ texture: atlas.softDot, anchor: 0.5, tint: WARM, alpha: 0.2 });
+    this.lightPool = new Sprite({ texture: atlas.softDot, anchor: 0.5, tint: WARM, alpha: 0.3 });
     this.lightPool.blendMode = 'add';
-    this.lightPool.scale.set(4.6, 2.6);
+    this.lightPool.scale.set(6.4, 3.4);
     this.shadow = new Sprite({ texture: atlas.shadow, anchor: 0.5, alpha: 0.85 });
     this.ringHolder = new Container();
     this.ringHolder.scale.set(1, 0.42);
@@ -110,7 +110,7 @@ export class FighterView {
     this.orbPosition.y = oy;
 
     this.lightPool.position.set(p.x, p.y + 2);
-    this.lightPool.alpha = 0.17 + 0.03 * Math.sin(p.timeS * 2.1);
+    this.lightPool.alpha = 0.3 + 0.04 * Math.sin(p.timeS * 2.1) + 0.06 * s;
     this.shadow.position.set(p.x, p.y + 3);
     this.shadow.scale.set(1 - 0.08 * (bob / 2.6));
     this.ringHolder.position.set(p.x, p.y + 2);
@@ -126,7 +126,7 @@ export class FighterView {
 
     const pulse = Math.sin(p.timeS * Math.PI * 2 * 0.6);
     this.halo.position.set(ox, oy);
-    this.halo.alpha = 0.5 + 0.08 * pulse + 0.12 * s;
+    this.halo.alpha = 0.62 + 0.08 * pulse + 0.12 * s;
     this.halo.scale.set(0.95 + 0.04 * pulse);
 
     // The blade swings quickly toward the aim, so it reads instantly but never jitters.
@@ -181,7 +181,7 @@ export class FighterView {
         if (last && last !== a) this.trail[i] = last;
         continue;
       }
-      a.sprite.alpha = 0.32 * (1 - t) * (1 - t);
+      a.sprite.alpha = 0.42 * (1 - t) * (1 - t);
       a.sprite.scale.set(1 - 0.25 * t);
     }
   }

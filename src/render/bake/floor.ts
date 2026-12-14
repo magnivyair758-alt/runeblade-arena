@@ -96,9 +96,9 @@ function layoutTiles(arena: ArenaDef, rng: Rng): Tile[] {
   const { tile, palette } = arena;
   const tiles: Tile[] = [];
   const push = (x: number, y: number, w: number, h: number): void => {
-    const shade = 0.42 + rng.float() * 0.34;
+    const shade = 0.5 + rng.float() * 0.3;
     let color = mixColor(palette.floor, palette.stone, shade);
-    if (rng.chance(0.18)) color = mixColor(color, palette.ambient, 0.08);
+    if (rng.chance(0.2)) color = mixColor(color, palette.ambient, 0.07);
     let crack: number[] | null = null;
     if (rng.chance(0.16)) {
       crack = [];
@@ -187,15 +187,25 @@ function drawLighting(ctx: CanvasRenderingContext2D, arena: ArenaDef): void {
   const cx = arena.width / 2;
   const cy = arena.height / 2;
   const { palette } = arena;
-  // A pool of ambient light around the sigil, falling off into darkness at the walls.
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 1100);
-  glow.addColorStop(0, rgba(palette.ambient, 0.16));
+  // Cool ambient light over the room, warm light spilling from the sigil, darkness at the walls.
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 1200);
+  glow.addColorStop(0, rgba(palette.ambient, 0.13));
   glow.addColorStop(1, rgba(palette.ambient, 0));
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, arena.width, arena.height);
-  const dark = ctx.createRadialGradient(cx, cy, 420, cx, cy, 1500);
-  dark.addColorStop(0, 'rgba(3,2,8,0)');
-  dark.addColorStop(1, 'rgba(3,2,8,0.5)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const warm = ctx.createRadialGradient(cx, cy, 0, cx, cy, 560);
+  warm.addColorStop(0, rgba(palette.rune, 0.1));
+  warm.addColorStop(0.6, rgba(palette.rune, 0.035));
+  warm.addColorStop(1, rgba(palette.rune, 0));
+  ctx.fillStyle = warm;
+  ctx.fillRect(cx - 560, cy - 560, 1120, 1120);
+  ctx.restore();
+  const dark = ctx.createRadialGradient(cx, cy, 360, cx, cy, 1320);
+  dark.addColorStop(0, 'rgba(2,1,6,0)');
+  dark.addColorStop(0.55, 'rgba(2,1,6,0.32)');
+  dark.addColorStop(1, 'rgba(2,1,6,0.72)');
   ctx.fillStyle = dark;
   ctx.fillRect(0, 0, arena.width, arena.height);
   // Shadow cast by the top wall onto the floor.
@@ -320,13 +330,19 @@ export function bakeArenaFloor(arena: ArenaDef, resolution: number): BakedFloor 
   // The glowing sigil overlay: white strokes with a blur halo, tinted and pulsed at runtime.
   const size = SIGIL_RADIUS * 2 + 80;
   const glow = createBakeCanvas(size, size, Math.min(1, resolution));
-  glow.ctx.shadowColor = 'rgba(255,255,255,0.9)';
-  glow.ctx.shadowBlur = 14 * glow.scale;
-  drawSigil(glow.ctx, size / 2, size / 2, SIGIL_RADIUS, sigilSeed, {
-    stroke: 'rgba(255,255,255,0.85)',
-    lineWidth: 2.4,
-    glyphs: 16,
-    starPoints: 8,
-  });
+  const passes: readonly [number, number, string][] = [
+    [34, 5, 'rgba(255,255,255,0.45)'],
+    [10, 2.6, 'rgba(255,255,255,0.95)'],
+  ];
+  for (const [blur, width, stroke] of passes) {
+    glow.ctx.shadowColor = 'rgba(255,255,255,1)';
+    glow.ctx.shadowBlur = blur * glow.scale;
+    drawSigil(glow.ctx, size / 2, size / 2, SIGIL_RADIUS, sigilSeed, {
+      stroke,
+      lineWidth: width,
+      glyphs: 16,
+      starPoints: 8,
+    });
+  }
   return { chunks, sigilGlow: bakeTexture(glow, 'sigilGlow'), sigilRadius: SIGIL_RADIUS };
 }

@@ -28,31 +28,28 @@ export class ScreenFrame {
     this.vignette.setSize(w, h);
 
     const g = this.border.clear();
-    const bars: [number, number, number, number][] = [
-      [0, 0, x, sh],
-      [x + w, 0, sw - x - w, sh],
-      [x, 0, w, y],
-      [x, y + h, w, sh - y - h],
-    ];
-    for (const [bx, by, bw, bh] of bars) if (bw > 0.5 && bh > 0.5) g.rect(bx, by, bw, bh);
-    g.fill(BORDER);
+    const sides = x > 1;
+    const caps = y > 1;
+    if (sides) g.rect(0, 0, x, sh).rect(x + w, 0, sw - x - w, sh);
+    if (caps) g.rect(x, 0, w, y).rect(x, y + h, w, sh - y - h);
+    if (sides || caps) g.fill(BORDER);
 
-    // A thin gilded edge and corner gems where the border meets the view.
-    const sides = x > 1 || y > 1;
-    if (!sides) return;
-    g.rect(x - 1, y - 1, w + 2, h + 2).stroke({ width: 1.5, color: GOLD, alpha: 0.55 });
-    g.rect(x - 5, y - 5, w + 10, h + 10).stroke({ width: 1, color: GOLD, alpha: 0.18 });
-    const gem = 6;
-    for (const [cx, cy] of [
-      [x, y],
-      [x + w, y],
-      [x, y + h],
-      [x + w, y + h],
-    ] as const) {
-      g.poly([cx, cy - gem, cx + gem, cy, cx, cy + gem, cx - gem, cy]).fill({
-        color: GOLD,
-        alpha: 0.85,
-      });
+    // A thin gilded edge where the border meets the view, with a faint outer echo.
+    const edge = (x0: number, y0: number, x1: number, y1: number, offset: number): void => {
+      g.moveTo(x0, y0).lineTo(x1, y1);
+      g.stroke({ width: 1.5, color: GOLD, alpha: 0.5 });
+      const dx = y0 === y1 ? 0 : offset;
+      const dy = y0 === y1 ? offset : 0;
+      g.moveTo(x0 + dx, y0 + dy).lineTo(x1 + dx, y1 + dy);
+      g.stroke({ width: 1, color: GOLD, alpha: 0.16 });
+    };
+    if (sides) {
+      edge(x, 0, x, sh, -4);
+      edge(x + w, 0, x + w, sh, 4);
+    }
+    if (caps) {
+      edge(0, y, sw, y, -4);
+      edge(0, y + h, sw, y + h, 4);
     }
   }
 }
