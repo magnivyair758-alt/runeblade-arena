@@ -69,3 +69,17 @@ test('Escape and the Menu chip open the menu; Resume goes back', async ({ page }
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 });
+
+test('settings open from the menu and keep their values', async ({ page }) => {
+  await openGame(page, '/?mode=menu&lang=en');
+  await page.getByTestId('settings-button').click();
+  const panel = page.getByTestId('settings');
+  await expect(panel).toBeVisible();
+  await page.getByTestId('setting-music').fill('20');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === 'true');
+  await page.getByTestId('settings-button').click();
+  await expect(page.getByTestId('setting-music')).toHaveValue('20');
+});

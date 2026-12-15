@@ -183,5 +183,12 @@
   "difficulty.easy": "Easy",
   "difficulty.normal": "Normal",
   "difficulty.hard": "Hard",
-  "difficulty.nightmare": "Nightmare"
+  "difficulty.nightmare": "Nightmare",
+  "settings.open": "Settings",
+  "settings.title": "Settings",
+  "settings.music": "Music",
+  "settings.sfx": "Sound effects",
+  "settings.shake": "Screen shake",
+  "settings.vibration": "Vibration",
+  "settings.done": "Done"
 }

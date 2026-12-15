@@ -38,6 +38,7 @@ import { MusicPlayer } from './audio/music/player';
 import { Menu, type ModeId } from './ui/menu';
 import { DifficultyChip } from './ui/difficultyChip';
 import { RunUi } from './ui/runUi';
+import { loadSettings, SettingsPanel } from './ui/settings';
 import { VersusUi } from './ui/versusUi';
 import { detectLanguage, onLanguageChange, setLanguage, t } from './ui/i18n';
 import { Shell } from './ui/shell';
@@ -225,6 +226,33 @@ async function boot(): Promise<void> {
     session.difficulty = level;
   }, playSound);
   menu.dock(difficultyChip.element);
+  const settingsPanel = new SettingsPanel(
+    uiRoot,
+    loadSettings(),
+    (s) => {
+      audio.setBusVolume('music', s.music);
+      audio.setBusVolume('sfx', s.sfx);
+      audio.setBusVolume('ui', s.sfx);
+      game.shake.strength = s.shake;
+      haptics.enabled = s.haptics;
+    },
+    playSound,
+  );
+  const settingsChip = document.createElement('button');
+  settingsChip.type = 'button';
+  settingsChip.className = 'chip';
+  settingsChip.dataset.uiControl = '';
+  settingsChip.dataset.testid = 'settings-button';
+  const labelSettingsChip = (): void => {
+    settingsChip.textContent = t('settings.open');
+  };
+  labelSettingsChip();
+  onLanguageChange(labelSettingsChip);
+  settingsChip.addEventListener('click', () => {
+    playSound();
+    settingsPanel.show();
+  });
+  menu.dock(settingsChip);
   // A Menu chip for touch and mouse (Escape does the same on a keyboard).
   const menuChip = document.createElement('button');
   menuChip.type = 'button';
@@ -266,6 +294,10 @@ async function boot(): Promise<void> {
   );
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') return;
+    if (settingsPanel.isOpen) {
+      settingsPanel.hide();
+      return;
+    }
     if (menu.isOpen) {
       menu.hide();
       undockLoadout();

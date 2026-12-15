@@ -850,3 +850,59 @@ kbd,
 .run-room[hidden] {
   display: none;
 }
+
+/* Settings */
+.settings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(5 4 10 / 70%);
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.settings[hidden] {
+  display: none;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(420px, 90vw);
+  padding: 22px 24px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 14px;
+}
+
+.settings-title {
+  margin: 0 0 4px;
+  color: var(--gold);
+  text-align: center;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  font-size: 16px;
+}
+
+.settings-row input[type='range'] {
+  width: min(220px, 46vw);
+  accent-color: var(--gold);
+}
+
+.settings-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--gold);
+}
+
+.settings-panel .chip {
+  align-self: center;
+  margin-top: 6px;
+}

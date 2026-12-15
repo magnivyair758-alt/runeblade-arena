@@ -183,5 +183,12 @@
   "difficulty.easy": "קל",
   "difficulty.normal": "רגיל",
   "difficulty.hard": "קשה",
-  "difficulty.nightmare": "סיוט"
+  "difficulty.nightmare": "סיוט",
+  "settings.open": "הגדרות",
+  "settings.title": "הגדרות",
+  "settings.music": "מוזיקה",
+  "settings.sfx": "אפקטים קוליים",
+  "settings.shake": "רעידת מסך",
+  "settings.vibration": "רטט",
+  "settings.done": "סיום"
 }
