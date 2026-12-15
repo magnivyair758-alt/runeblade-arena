@@ -58,6 +58,8 @@ export interface Tuning {
     readonly durationS: number;
     readonly invulnerableS: number;
     readonly cooldownS: number;
+    /** How fast the stick turns a dash in flight, per second (0 = straight line). */
+    readonly steerPerS: number;
   };
   readonly inputBufferMs: number;
   readonly knockback: { readonly light: number; readonly heavy: number; readonly decay: number };
@@ -151,7 +153,8 @@ export const TUNING: Tuning = {
   simHz: 60,
   fighter: { radius: 22, moveSpeed: 260, acceleration: 2400, friction: 2000, baseHp: 100 },
   iceFrictionScale: 0.25,
-  dash: { distance: 170, durationS: 0.16, invulnerableS: 0.12, cooldownS: 0.9 },
+  // Owner's request (D-034): a longer, slower dash that can be steered.
+  dash: { distance: 300, durationS: 0.34, invulnerableS: 0.2, cooldownS: 1, steerPerS: 9 },
   inputBufferMs: 120,
   knockback: { light: 140, heavy: 420, decay: 1800 },
   poise: { max: 30, regenDelayS: 1.5, staggerS: 0.45 },
@@ -161,8 +164,9 @@ export const TUNING: Tuning = {
   ultimate: { max: 100, perDamageDealt: 1 / 10, perDamageTaken: 1 / 12, trainingFillPerS: 25 },
   training: { propRegrowS: 8 },
   cast: { moveScale: 0.35 },
-  guard: { moveScale: 0.35, parryS: 0.18, blockScale: 0.2, coverDeg: 80, parryStaggerS: 0.9 },
-  flinchS: 0.22,
+  guard: { moveScale: 0.35, parryS: 0.18, blockScale: 0, coverDeg: 80, parryStaggerS: 0.9 },
+  /** A hit fighter cannot attack for this long (D-034). */
+  flinchS: 0.5,
   wall: { minSpeed: 520, damage: 6, stunS: 0.35, bounce: 0.35 },
   aimAssist: { gamepadConeDeg: 12, touchSmartConeDeg: 70, rangeUnits: 460 },
   dummy: { radius: 28, hp: 400, poise: 30, resetS: 2, homeSpeed: 90, knockbackScale: 0.6 },

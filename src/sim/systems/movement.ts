@@ -99,6 +99,19 @@ function playerInputTarget(
   if (world.tempest[slot] > 0) speed *= 1 + BLADE_TEMPEST.moveBonus;
   switch (a.action[i]) {
     case Action.Dash:
+      // The stick bends the dash while it flies.
+      if (mag > 0) {
+        const k = Math.min(1, TUNING.dash.steerPerS * dt);
+        let dx = a.dashX[i] + (mx / mag - a.dashX[i]) * k;
+        let dy = a.dashY[i] + (my / mag - a.dashY[i]) * k;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len > 0.001) {
+          dx /= len;
+          dy /= len;
+          a.dashX[i] = dx;
+          a.dashY[i] = dy;
+        }
+      }
       a.vx[i] = a.dashX[i] * DASH_SPEED;
       a.vy[i] = a.dashY[i] * DASH_SPEED;
       return;

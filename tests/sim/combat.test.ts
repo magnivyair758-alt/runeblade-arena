@@ -124,20 +124,32 @@ describe('Runeblade combo (SPEC §5.1)', () => {
 });
 
 describe('dash (SPEC Appendix A)', () => {
-  it('covers 170 units in about 0.16 s and is invulnerable at first', () => {
-    const { a, p, input, step, press } = setup(600);
+  it('covers 300 units in about 0.34 s and is invulnerable at first (D-034)', () => {
+    const { a, p, input, step, press } = setup(400);
     input.moveY = 127;
     const y0 = a.y[p];
     press(Button.Dash);
     expect(a.invulnerable[p]).toBeGreaterThan(0);
     step(DASH_TICKS - 1);
-    expect(a.y[p] - y0).toBeGreaterThan(165);
-    expect(a.y[p] - y0).toBeLessThan(185);
-    step(10);
+    expect(a.y[p] - y0).toBeGreaterThan(285);
+    expect(a.y[p] - y0).toBeLessThan(315);
+    step(20);
     expect(a.invulnerable[p]).toBe(0);
   });
 
-  it('cannot dash again during its 0.9 s cooldown', () => {
+  it('turns with the stick while it flies (D-034)', () => {
+    const { a, p, input, step, press } = setup(400);
+    input.moveY = 127;
+    const x0 = a.x[p];
+    press(Button.Dash);
+    step(4);
+    input.moveY = 0;
+    input.moveX = 127;
+    step(DASH_TICKS - 6);
+    expect(a.x[p] - x0).toBeGreaterThan(120);
+  });
+
+  it('cannot dash again during its cooldown', () => {
     const { a, p, step, press } = setup(600);
     press(Button.Dash);
     step(DASH_TICKS + 2);

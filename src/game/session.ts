@@ -4,7 +4,7 @@
  */
 
 import { FORGE_PIT, TRAINING_SANCTUM } from '../content/arenas';
-import { ELEMENTALIST, SPELLBLADE, STORMCALLER, type Loadout } from '../content/loadouts';
+import { SPELLBLADE, type Loadout } from '../content/loadouts';
 import type { InputFrame } from '../core/inputFrame';
 import { clearInputFrame } from '../core/inputFrame';
 import { startGauntlet } from '../sim/systems/run';
@@ -19,7 +19,8 @@ import {
 import type { ModeId } from '../ui/menu';
 import { FighterBot, type Difficulty } from './bots';
 
-const BOT_LOADOUTS: readonly Loadout[] = [ELEMENTALIST, STORMCALLER, SPELLBLADE];
+/** Swords for everyone (D-034). */
+const BOT_LOADOUTS: readonly Loadout[] = [SPELLBLADE];
 
 export class Session {
   mode: ModeId = 'training';

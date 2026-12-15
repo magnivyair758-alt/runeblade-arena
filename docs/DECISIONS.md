@@ -269,6 +269,16 @@ Each entry: the decision, the options considered and the reason. Newest last.
 - Menu: Battleground first, 3 modes in one row with one-line descriptions, a Settings button;
   bot difficulty moved into Settings.
 
+## D-034 Sword fights (owner's request, 15 December 2026)
+
+- Everyone fights with the sword: bots all use the Spellblade loadout.
+- Dash: 300 units over 0.34 s (was 170 over 0.16 s), steerable in flight with the stick
+  (9 per second), 0.2 s invulnerable, 1 s cooldown.
+- A hit fighter cannot attack for 0.5 s (was 0.22 s), so the 4-hit combo, whose 4th hit
+  launches, connects.
+- The guard blocks all damage in front (was 80%); a timed guard still parries.
+- Swings already strike every target in their arc at once.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,
