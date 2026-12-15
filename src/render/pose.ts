@@ -34,6 +34,7 @@ export function fillPose(
   p.recoil = 0;
   p.castGlow = 0;
   p.guarding = a.action[i] === Action.Guard;
+  p.knock = Math.hypot(a.kvx[i], a.kvy[i]);
   p.staggered = a.action[i] === Action.Stagger || a.stunned[i] > 0;
   // Frozen during hit-stop, poses hold instead of sliding on.
   const held = world.hitStop > 0 || a.freeze[i] > 0;

@@ -160,6 +160,8 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
       const step = (1000 / 60) * 5;
       const end = clock + ms;
       loop.renderEnabled = false;
+      // Slow motion is a presentation effect; fast-forward runs at full speed.
+      loop.timeScale = 1;
       while (clock + step <= end + 1e-6) {
         clock += step;
         loop.advance(clock);

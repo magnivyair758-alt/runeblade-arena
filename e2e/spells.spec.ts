@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Button } from '../src/core/inputFrame';
-import { advance, openGame, pause, state, watchConsole } from './helpers';
+import { advance, fastForward, openGame, pause, state, watchConsole } from './helpers';
 
 /** Presses a button for one frame while aiming at `aim` (angle units), then lets go. */
 async function cast(page: Page, button: number, aim: number): Promise<void> {
@@ -56,7 +56,7 @@ test('Conduction: Tidal Wave, then Chain Lightning, on the trio of dummies', asy
 test('the ultimate charges in Training and Blade Tempest takes effect', async ({ page }) => {
   await openGame(page);
   await pause(page);
-  await advance(page, 4200);
+  await fastForward(page, 4200);
   expect((await state(page)).ultimate).toBe(100);
   const before = (await state(page)).casts;
   await cast(page, Button.Ultimate, 0);

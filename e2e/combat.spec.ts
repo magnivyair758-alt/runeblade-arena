@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { Button } from '../src/core/inputFrame';
-import { advance, fighter, openGame, pause, state, watchConsole } from './helpers';
+import { advance, fastForward, fighter, openGame, pause, state, watchConsole } from './helpers';
 
 test('the Runeblade combo hits the training dummy with hit-stop, sparks and no errors', async ({
   page,
@@ -40,7 +40,7 @@ test('the Runeblade combo hits the training dummy with hit-stop, sparks and no e
   expect(hit?.hp).toBeLessThan(target.maxHp);
   // The dummy is knocked back but drifts home.
   await page.evaluate(() => window.__runeblade?.setInput(null));
-  await advance(page, 4000);
+  await fastForward(page, 4000);
   const rested = (await state(page)).dummies.find((d) => Math.abs(d.y - target.y) < 60);
   expect(rested?.hp).toBe(target.maxHp);
   expect(Math.hypot((rested?.x ?? 0) - target.x, (rested?.y ?? 0) - target.y)).toBeLessThan(4);
@@ -71,6 +71,8 @@ test('sounds are rendered at load', async ({ page }) => {
 
 test('renders the generative music stems in the background', async ({ page }) => {
   await openGame(page);
+  // Music renders once sound is on, after the first gesture.
+  await page.locator('#app').click({ position: { x: 10, y: 200 } });
   const started = Date.now();
   await expect.poll(async () => (await state(page)).musicReady, { timeout: 30_000 }).toBe(true);
   console.info(`music ready after ${String(Date.now() - started)} ms`);

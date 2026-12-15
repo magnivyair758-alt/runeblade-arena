@@ -136,6 +136,9 @@ export interface Tuning {
     readonly lookAheadMax: number;
     /** Share of the way the camera leans toward a living boss. */
     readonly bossPull: number;
+    /** Slow motion on the last kill of a round or room: real seconds and time scale. */
+    readonly slowMoS: number;
+    readonly slowMoScale: number;
   };
   readonly coopRevive: { readonly holdS: number; readonly dropOutS: number };
   readonly versusRound: { readonly durationS: number };
@@ -163,7 +166,14 @@ export const TUNING: Tuning = {
   wall: { minSpeed: 520, damage: 6, stunS: 0.35, bounce: 0.35 },
   aimAssist: { gamepadConeDeg: 12, touchSmartConeDeg: 70, rangeUnits: 460 },
   dummy: { radius: 28, hp: 400, poise: 30, resetS: 2, homeSpeed: 90, knockbackScale: 0.6 },
-  camera: { lookAhead: 0.12, followOmega: 9, lookAheadMax: 160, bossPull: 0.33 },
+  camera: {
+    lookAhead: 0.12,
+    followOmega: 9,
+    lookAheadMax: 160,
+    bossPull: 0.33,
+    slowMoS: 0.6,
+    slowMoScale: 0.25,
+  },
   coopRevive: { holdS: 2, dropOutS: 15 },
   versusRound: { durationS: 90 },
   net: { snapshotHz: 30, interpolationMs: 100 },

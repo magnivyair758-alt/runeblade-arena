@@ -47,6 +47,8 @@ export interface FighterPose {
   guarding: boolean;
   /** Staggered, flinching or stunned. */
   staggered: boolean;
+  /** Knockback speed, world units per second: a launched fighter flies and tumbles. */
+  knock: number;
 }
 
 function outEase(k: number): number {
@@ -216,7 +218,10 @@ export class FighterView {
     // Dash: stretch along the run, squash on landing.
     this.lean.scale.set(p.dashing ? 1.12 : 1, p.dashing ? 0.9 : 1);
     this.body.scale.set(this.face * RIG, RIG);
-    this.body.position.set(p.x, p.y);
+    // Launched: lifted off the ground and tumbling back from the blow, shadow left below.
+    const lift = Math.min(34, Math.max(0, (p.knock - 260) / 12));
+    if (lift > 0) this.lean.rotation -= this.face * Math.min(0.9, p.knock / 1000);
+    this.body.position.set(p.x, p.y - lift);
     this.body.zIndex = p.y;
 
     this.hood.texture = back ? this.art.hoodBack : this.art.hood;
@@ -227,7 +232,7 @@ export class FighterView {
     this.lean.setChildIndex(this.armFront, back ? 0 : this.lean.children.length - 1);
 
     const ox = p.x;
-    const oy = p.y - CHEST - bob * RIG;
+    const oy = p.y - CHEST - bob * RIG - lift;
     this.orbPosition.x = ox;
     this.orbPosition.y = oy;
     this.lightPool.position.set(p.x, p.y + 2);
@@ -241,7 +246,7 @@ export class FighterView {
 
     this.cape.update(
       p.x - this.face * 2 * RIG,
-      p.y - (41 + bob) * RIG,
+      p.y - (41 + bob) * RIG - lift,
       p.dtS,
       p.timeS,
       back ? p.y + 0.5 : p.y - 0.5,

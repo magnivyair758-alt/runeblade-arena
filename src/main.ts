@@ -30,6 +30,9 @@ import { TRAINING_LOADOUTS } from './content/loadouts';
 import { createHudState, updateHudState } from './ui/hudState';
 import { LoadoutButton } from './ui/loadoutButton';
 import { Session } from './game/session';
+import { RunPhase } from './sim/runState';
+import { VersusPhase } from './sim/versusState';
+import { SimEventType } from './sim/events';
 import { updateMusic } from './game/musicScene';
 import { MusicPlayer } from './audio/music/player';
 import { Menu, type ModeId } from './ui/menu';
@@ -271,6 +274,8 @@ async function boot(): Promise<void> {
   const stats = new FrameStats();
   const mouse: ScreenPoint = { x: 0, y: 0 };
 
+  /** Real time left of the last-kill slow motion (counted in frames, so test hooks stay exact). */
+  let slowMoLeftMs = 0;
   const loop = new FixedStepLoop({
     stepMs: TICK_MS,
     maxCatchUpTicks: MAX_CATCH_UP_TICKS,
@@ -285,12 +290,22 @@ async function boot(): Promise<void> {
       stepWorld(world, frames);
       const events = world.events;
       for (let k = 0; k < events.count; k++) {
-        game.handleEvent(events.items[k]);
-        sounds.handleEvent(events.items[k]);
+        const e = events.items[k];
+        game.handleEvent(e);
+        sounds.handleEvent(e);
+        // The last blow of a round, a room or the boss plays in slow motion (SPEC §8.1 camera).
+        if (
+          (e.type === SimEventType.VersusPhase && e.amount === VersusPhase.RoundEnd) ||
+          (e.type === SimEventType.RunPhase &&
+            (e.amount === RunPhase.Clear || e.amount === RunPhase.Victory))
+        )
+          slowMoLeftMs = TUNING.camera.slowMoS * 1000;
       }
       stats.recordTick(performance.now() - start);
     },
     onRender: (alpha, frameMs, now) => {
+      slowMoLeftMs = Math.max(0, slowMoLeftMs - frameMs);
+      loop.timeScale = slowMoLeftMs > 0 ? TUNING.camera.slowMoScale : 1;
       const start = performance.now();
       const useMouse = input.activeDevice === 'keyboardMouse' && input.mouse.hasPosition;
       if (useMouse) {
@@ -345,8 +360,6 @@ async function boot(): Promise<void> {
   });
 
   await audioReady;
-  // Music renders in the background; it starts once its stems are ready.
-  void music.prepare().catch(() => undefined);
   raf.start();
   shell.setLoading(false);
   // A link may name a mode (?mode=gauntlet); otherwise the menu opens over Training.

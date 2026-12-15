@@ -101,7 +101,9 @@ Phase 4 (first part, D-032)
 
 - Character rig with procedural animation and a verlet cape; touch Guard button; Guard in the
   keyboard and gamepad hints; generative music (Ember Forge theme with 5 stems, menu theme),
-  intensity by game state, ducking; bot difficulty chip in the menu.
+  intensity by game state, ducking (rendered after the first gesture); bot difficulty chip in
+  the menu; launched fighters fly and tumble; 0.25x slow motion for 0.6 s on the last kill of a
+  round or room.
 
 ## In progress
 

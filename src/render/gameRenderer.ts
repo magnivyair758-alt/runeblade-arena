@@ -126,6 +126,7 @@ export class GameRenderer {
     castGlow: 0,
     guarding: false,
     staggered: false,
+    knock: 0,
   };
   private readonly swingTiming = { startup: 0, active: 0, recovery: 0, heavy: false };
 

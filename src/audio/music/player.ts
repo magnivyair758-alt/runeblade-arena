@@ -1,7 +1,7 @@
 /**
  * Music player (SPEC §9.3): plays a theme's stems as synchronized loops and fades them in and
  * out on bar boundaries as combat intensity changes; crossfades between themes; ducks under big
- * impacts (-6 dB for 300 ms, SPEC §9.1). Stems render in the background after the sounds.
+ * impacts (-6 dB for 300 ms, SPEC §9.1). Stems render in the background once sound is on.
  */
 
 import type { AudioEngine } from '../engine';
@@ -45,6 +45,7 @@ export class MusicPlayer {
   private wantBoss = false;
   private shownIntensity = -1;
   private shownBoss = false;
+  private preparing = false;
 
   constructor(private readonly engine: AudioEngine) {}
 
@@ -90,6 +91,11 @@ export class MusicPlayer {
     const ctx = this.engine.context;
     const bus = this.engine.bus('music');
     if (!ctx || !bus || ctx.state !== 'running') return;
+    // Render only once sound is on (after a gesture), so silent sessions spend nothing on it.
+    if (!this.preparing && this.engine.ready) {
+      this.preparing = true;
+      void this.prepare().catch(() => undefined);
+    }
     if (!this.master) {
       this.master = ctx.createGain();
       this.master.gain.value = MASTER;
