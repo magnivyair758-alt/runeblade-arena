@@ -5,11 +5,14 @@
 
 import { ACTOR_CAPACITY, MAX_PLAYERS } from '../config/constants';
 import type { ArenaDef, SpawnPoint } from '../content/arenas';
+import { BOON_COUNT, MOD_COUNT } from '../content/boons';
 import { SPELLBLADE, type Loadout } from '../content/loadouts';
 import { TUNING } from '../content/tuning';
 import type { WeaponDef } from '../content/weapons';
 import { Rng } from '../core/rng';
 import { ActorKind, ActorStore, TEAM_NEUTRAL } from './actors';
+import { NavGrid } from './nav';
+import { RunState } from './runState';
 import { SpatialHash } from './collision';
 import { SimEventQueue } from './events';
 import { ProjectileStore } from './projectiles';
@@ -46,8 +49,17 @@ export class World {
   tick = 0;
   readonly seed: number;
   readonly rng: Rng;
-  readonly arena: ArenaDef;
+  /** The current room's arena; the Gauntlet changes it between rooms (setArena). */
+  arena: ArenaDef;
   readonly training: boolean;
+  readonly nav = new NavGrid();
+  readonly run = new RunState();
+  /** Attack tokens held on each player slot (SPEC §6.5). */
+  readonly tokens: Uint8Array;
+  /** Boon picks per slot: BOON_COUNT counts each. */
+  readonly boonStacks: Uint8Array;
+  /** Modifiers per slot from boons: MOD_COUNT each (content/boons Mod). */
+  readonly mods: Float64Array;
   readonly actors: ActorStore;
   readonly projectiles = new ProjectileStore(PROJECTILE_CAPACITY);
   readonly zones = new ZoneStore(ZONE_CAPACITY);
@@ -100,6 +112,10 @@ export class World {
     this.ultimate = new Float64Array(MAX_PLAYERS);
     this.tempest = new Uint16Array(MAX_PLAYERS);
     this.tempestRehit = new Uint8Array(MAX_PLAYERS * ACTOR_CAPACITY);
+    this.tokens = new Uint8Array(MAX_PLAYERS);
+    this.boonStacks = new Uint8Array(MAX_PLAYERS * BOON_COUNT);
+    this.mods = new Float64Array(MAX_PLAYERS * MOD_COUNT);
+    this.run.reset();
     const margin = options.arena.wall;
     this.grid = new SpatialHash(
       -margin,
@@ -108,16 +124,7 @@ export class World {
       options.arena.height + margin,
       ACTOR_CAPACITY,
     );
-    for (const prop of options.arena.props) {
-      this.zones.spawn(
-        prop.kind === 'oil' ? ZoneKind.Oil : ZoneKind.Grass,
-        prop.x,
-        prop.y,
-        prop.radius,
-        0,
-        -1,
-      );
-    }
+    furnish(this);
   }
 
   /** Number of player slots with a fighter. Two or more make hit-stop local (SPEC §4.4). */
@@ -125,6 +132,51 @@ export class World {
     let n = 0;
     for (const index of this.playerActor) if (index >= 0) n++;
     return n;
+  }
+}
+
+/** Walker radius kept clear of blocks by the navigation grid. */
+const NAV_INFLATE = 30;
+
+const PROP_ZONE = { oil: ZoneKind.Oil, grass: ZoneKind.Grass, lava: ZoneKind.Lava } as const;
+
+/** Places the arena's props, barrels and navigation grid. */
+function furnish(world: World): void {
+  const arena = world.arena;
+  for (const prop of arena.props)
+    world.zones.spawn(PROP_ZONE[prop.kind], prop.x, prop.y, prop.radius, 0, -1);
+  for (const b of arena.barrels) {
+    world.actors.spawn(ActorKind.Barrel, TEAM_NEUTRAL, b.x, b.y, { radius: 24, hp: 1, poise: 1 });
+  }
+  world.nav.build(arena, NAV_INFLATE);
+}
+
+/**
+ * Moves the world into another arena (the next Gauntlet room): clears enemies, barrels,
+ * projectiles and zones, furnishes the new room and puts fighters on its spawn points.
+ */
+export function setArena(world: World, arena: ArenaDef): void {
+  const a = world.actors;
+  world.arena = arena;
+  for (let i = 0; i < a.highWater; i++) {
+    if (a.alive[i] === 1 && a.kind[i] !== ActorKind.Fighter) a.despawn(i);
+  }
+  world.projectiles.alive.fill(0);
+  world.zones.alive.fill(0);
+  world.run.pendingCount = 0;
+  world.tokens.fill(0);
+  furnish(world);
+  for (let slot = 0; slot < world.playerActor.length; slot++) {
+    const i = world.playerActor[slot];
+    if (i < 0) continue;
+    const spawn = arena.spawns[Math.min(slot, arena.spawns.length - 1)];
+    a.x[i] = spawn.x;
+    a.y[i] = spawn.y;
+    a.vx[i] = 0;
+    a.vy[i] = 0;
+    a.kvx[i] = 0;
+    a.kvy[i] = 0;
+    a.clearStatuses(i);
   }
 }
 

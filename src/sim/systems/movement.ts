@@ -4,7 +4,10 @@
  * Numbers come from TUNING and the attack data.
  */
 
+import { Mod } from '../../content/boons';
+import { Species } from '../../content/enemies';
 import { BLADE_TEMPEST } from '../../content/spells';
+import { mod } from './damage';
 import { STATUS } from '../../content/statuses';
 import { AXIS_MAX, type InputFrame } from '../../core/inputFrame';
 import { secondsToTicks, TUNING } from '../../content/tuning';
@@ -85,11 +88,12 @@ function playerInputTarget(
     my /= mag;
   }
   let speed = TUNING.fighter.moveSpeed;
-  if (a.disabled(i) || a.rooted[i] > 0) {
+  if (a.disabled(i) || a.rooted[i] > 0 || a.hp[i] <= 0) {
     // Frozen, shocked and rooted fighters stand still (knockback still moves them).
     steer(a, i, 0, 0, dt, false);
     return;
   }
+  speed *= 1 + mod(world, slot, Mod.MoveSpeed);
   if (a.chilled[i] > 0) speed *= 1 - STATUS.chilled.slow;
   if (world.tempest[slot] > 0) speed *= 1 + BLADE_TEMPEST.moveBonus;
   switch (a.action[i]) {
@@ -115,6 +119,56 @@ function playerInputTarget(
 }
 
 /** Pushes overlapping actors apart; planted dummies only push the other actor. */
+/** Dummies, barrels and the boss do not get shoved around by bodies. */
+function planted(a: ActorStore, i: number): boolean {
+  const k = a.kind[i];
+  return (
+    k === ActorKind.Dummy ||
+    k === ActorKind.Barrel ||
+    (k === ActorKind.Enemy && a.species[i] === Species.Cinderhulk)
+  );
+}
+
+/** Pushes actor i out of every solid block it overlaps (SPEC §4.4: circles against boxes). */
+function collideBlocks(world: World, a: ActorStore, i: number): void {
+  const r = a.radius[i];
+  for (const b of world.arena.blocks) {
+    const nx = Math.max(b.x, Math.min(a.x[i], b.x + b.w));
+    const ny = Math.max(b.y, Math.min(a.y[i], b.y + b.h));
+    const dx = a.x[i] - nx;
+    const dy = a.y[i] - ny;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= r * r) continue;
+    const d = Math.sqrt(d2);
+    if (d === 0) {
+      // Centre inside the block: leave by the nearest side.
+      const left = a.x[i] - b.x;
+      const right = b.x + b.w - a.x[i];
+      const top = a.y[i] - b.y;
+      const bottom = b.y + b.h - a.y[i];
+      const m = Math.min(left, right, top, bottom);
+      a.x[i] = m === left ? b.x - r : m === right ? b.x + b.w + r : a.x[i];
+      a.y[i] = m === top ? b.y - r : m === bottom ? b.y + b.h + r : a.y[i];
+      continue;
+    }
+    const ux = dx / d;
+    const uy = dy / d;
+    a.x[i] = nx + ux * r;
+    a.y[i] = ny + uy * r;
+    // Lose the speed going into the block.
+    const into = a.vx[i] * ux + a.vy[i] * uy;
+    if (into < 0) {
+      a.vx[i] -= into * ux;
+      a.vy[i] -= into * uy;
+    }
+    const kinto = a.kvx[i] * ux + a.kvy[i] * uy;
+    if (kinto < 0) {
+      a.kvx[i] -= kinto * ux;
+      a.kvy[i] -= kinto * uy;
+    }
+  }
+}
+
 function separate(a: ActorStore): void {
   for (let i = 0; i < a.highWater; i++) {
     if (a.alive[i] !== 1) continue;
@@ -129,8 +183,8 @@ function separate(a: ActorStore): void {
       const nx = d > 0 ? dx / d : 1;
       const ny = d > 0 ? dy / d : 0;
       const overlap = r - d;
-      const iPlanted = a.kind[i] === ActorKind.Dummy;
-      const jPlanted = a.kind[j] === ActorKind.Dummy;
+      const iPlanted = planted(a, i);
+      const jPlanted = planted(a, j);
       const shareI = iPlanted && !jPlanted ? 0 : jPlanted && !iPlanted ? 1 : 0.5;
       a.x[i] -= nx * overlap * shareI;
       a.y[i] -= ny * overlap * shareI;
@@ -189,4 +243,7 @@ export function stepMovement(
     a.y[i] = y;
   }
   separate(a);
+  if (world.arena.blocks.length > 0) {
+    for (let i = 0; i < a.highWater; i++) if (a.alive[i] === 1) collideBlocks(world, a, i);
+  }
 }

@@ -20,7 +20,8 @@ import { AXIS_MAX, type InputFrame } from '../../core/inputFrame';
 import { SimEventType } from '../events';
 import { ProjectileFlag } from '../projectiles';
 import type { World } from '../world';
-import { dealArea, dealHit, HIT_STOP, hostile, makeSpec } from './damage';
+import { Mod } from '../../content/boons';
+import { dealArea, dealHit, HIT_STOP, HitKind, hostile, makeSpec, mod, slotOf } from './damage';
 
 const spec = makeSpec();
 const candidates = new Int32Array(ACTOR_CAPACITY);
@@ -98,8 +99,9 @@ function projectileSpell(world: World, i: number, s: ProjectileSpell, aim: numbe
       s.damage,
       s.knockback,
     );
-    p.explodeRadius = s.explodeRadius;
-    p.stacks = s.stacks;
+    const slot = slotOf(world, i);
+    p.explodeRadius = s.explodeRadius * (1 + mod(world, slot, Mod.ExplosionRadius));
+    p.stacks = s.stacks > 0 ? s.stacks + mod(world, slot, Mod.FrostStacks) : 0;
     world.projectiles.spawn(p);
   }
 }
@@ -112,8 +114,9 @@ function nova(world: World, i: number, s: NovaSpell): void {
   spec.poise = 8;
   spec.heavy = false;
   spec.stop = HIT_STOP.light;
-  spec.stacks = s.stacks;
+  spec.stacks = s.stacks > 0 ? s.stacks + mod(world, slotOf(world, i), Mod.FrostStacks) : 0;
   spec.flags = 0;
+  spec.kind = HitKind.Spell;
   const e = world.events.push(SimEventType.Nova, world.tick, i);
   e.x = a.x[i];
   e.y = a.y[i];
@@ -197,9 +200,11 @@ function chain(world: World, i: number, s: ChainSpell, aim: number): void {
   spec.stop = HIT_STOP.light;
   spec.stacks = 0;
   spec.flags = 0;
+  spec.kind = HitKind.Spell;
   let fromX = a.x[i];
   let fromY = a.y[i];
-  for (let jump = 0; jump <= s.jumps && target >= 0; jump++) {
+  const jumps = s.jumps + mod(world, slotOf(world, i), Mod.ChainJumps);
+  for (let jump = 0; jump <= jumps && target >= 0; jump++) {
     chainMark[target] = chainStamp;
     const tx = a.x[target];
     const ty = a.y[target];
@@ -329,6 +334,8 @@ export function stepTempest(world: World): void {
     spec.stop = 0;
     spec.stacks = 0;
     spec.flags = 0;
+    spec.kind = HitKind.Spell;
+    spec.kind = HitKind.Spell;
     for (let b = 0; b < s.blades; b++) {
       const angle = (turn + Math.round((b * 65536) / s.blades)) & 0xffff;
       const bx = a.x[i] + cos16(angle) * s.orbitRadius;

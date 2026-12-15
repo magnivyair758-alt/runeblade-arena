@@ -35,6 +35,24 @@ export const SimEventType = {
   Dot: 14,
   /** A status took hold on a target (target, amount = Status id). */
   Status: 15,
+  /** An enemy began telegraphing an attack (actor, amount = species, x2/y2 = where it lands). */
+  Windup: 16,
+  /** An enemy's attack happened (actor, amount = species, x/y = where). */
+  Attack: 17,
+  /** A spawn mark appeared (x/y, amount = species); the enemy arrives a second later. */
+  SpawnMark: 18,
+  /** An enemy arrived (actor, amount = species). */
+  Spawned: 19,
+  /** Boss: phase change roar (actor, amount = new phase 1-2). */
+  BossPhase: 20,
+  /** Boss: the forge vents (actor): a window for big damage. */
+  BossVent: 21,
+  /** Run: phase changed (amount = RunPhase, x = room index). */
+  RunPhase: 22,
+  /** Run: a wave started (amount = wave number, from 1). */
+  Wave: 23,
+  /** Run: a boon was taken (actor = slot, amount = boon id). */
+  BoonTaken: 24,
 } as const;
 
 /** Status ids for Status events and presentation. */

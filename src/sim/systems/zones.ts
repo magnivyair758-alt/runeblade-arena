@@ -5,12 +5,79 @@
  */
 
 import { REACTION, Reaction } from '../../content/statuses';
-import { secondsToTicks, TUNING } from '../../content/tuning';
+import { secondsToTicks, TICK_S, TUNING } from '../../content/tuning';
 import { SimEventType, Status } from '../events';
 import type { World } from '../world';
-import { ZoneKind, ZoneState } from '../zones';
-import { ignitionBlast } from './damage';
-import { TICKS } from './reactions';
+import { CINDERHULK, HEXER, Species } from '../../content/enemies';
+import { Element } from '../../content/elements';
+import { atan2Angle } from '../../core/dmath';
+import { ActorKind, TEAM_ENEMY } from '../actors';
+import { MarkKind, ZoneKind, ZoneState } from '../zones';
+import { dealArea, dealHit, HitKind, ignitionBlast, makeSpec } from './damage';
+import { applyElementStatus, TICKS } from './reactions';
+
+const LAVA_LIFE = secondsToTicks(CINDERHULK.lava.lifeS);
+const spec = makeSpec();
+
+function enemySpec(damage: number, knockback: number, heavy: boolean): typeof spec {
+  spec.damage = damage;
+  spec.element = Element.Fire;
+  spec.knockback = knockback;
+  spec.poise = heavy ? 20 : 8;
+  spec.heavy = heavy;
+  spec.stop = 0;
+  spec.stacks = 0;
+  spec.flags = 0;
+  spec.kind = HitKind.Other;
+  return spec;
+}
+
+/** A marked spot runs out: it bursts (curses, meteors) or becomes a lava pool. */
+function burstMark(world: World, z: number): void {
+  const zs = world.zones;
+  const x = zs.x[z];
+  const y = zs.y[z];
+  const r = zs.radius[z];
+  if (zs.variant[z] === MarkKind.LavaPool) {
+    zs.kind[z] = ZoneKind.Lava;
+    zs.life[z] = LAVA_LIFE;
+    zs.timer[z] = 0;
+    return;
+  }
+  const meteor = zs.variant[z] === MarkKind.Meteor;
+  zs.alive[z] = 0;
+  const e = world.events.push(SimEventType.Explosion, world.tick, -1);
+  e.x = x;
+  e.y = y;
+  e.amount = r;
+  e.element = Element.Fire;
+  e.flags = meteor ? 1 : 0;
+  const s = meteor
+    ? enemySpec(CINDERHULK.meteors.damage, 420, true)
+    : enemySpec(HEXER.damage, 200, false);
+  dealArea(world, -1, x, y, r, s, 0, -1, TEAM_ENEMY);
+}
+
+/** A shockwave ring grows; whoever stands on its edge is struck once. */
+function rollRing(world: World, z: number): void {
+  const zs = world.zones;
+  const a = world.actors;
+  const ring = CINDERHULK.slam;
+  zs.radius[z] += ring.ringSpeed * TICK_S;
+  if (zs.radius[z] >= ring.ringMax) {
+    zs.alive[z] = 0;
+    return;
+  }
+  const r = zs.radius[z];
+  for (let i = 0; i < a.highWater; i++) {
+    if (a.alive[i] !== 1 || a.team[i] === TEAM_ENEMY || a.kind[i] === ActorKind.Dummy) continue;
+    const dx = a.x[i] - zs.x[z];
+    const dy = a.y[i] - zs.y[z];
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (Math.abs(d - r) > ring.ringWidth + a.radius[i] || !zs.markHit(z, i)) continue;
+    dealHit(world, -1, i, enemySpec(ring.ringDamage, 380, false), atan2Angle(dy, dx), 0);
+  }
+}
 
 const SPREAD_TICKS = secondsToTicks(REACTION.wildfire.spreadS);
 const BURN_TICKS = secondsToTicks(REACTION.wildfire.burnS);
@@ -66,10 +133,19 @@ function ageZones(world: World): void {
   for (let z = 0; z < zs.highWater; z++) {
     if (zs.alive[z] !== 1) continue;
     if (zs.timer[z] < 0xffff) zs.timer[z]++;
-    if (zs.kind[z] === ZoneKind.Steam) {
-      if (zs.life[z] <= 1) zs.alive[z] = 0;
-      else zs.life[z]--;
+    if (zs.kind[z] === ZoneKind.Ring) {
+      rollRing(world, z);
       continue;
+    }
+    if (zs.life[z] > 0) {
+      // Timed zones: steam, marks, lava pools, frost.
+      if (zs.life[z] <= 1) {
+        if (zs.kind[z] === ZoneKind.Mark) burstMark(world, z);
+        else zs.alive[z] = 0;
+      } else {
+        zs.life[z]--;
+      }
+      if (zs.kind[z] !== ZoneKind.Grass && zs.kind[z] !== ZoneKind.Oil) continue;
     }
     if (zs.state[z] === ZoneState.Burning) {
       if (zs.timer[z] === SPREAD_TICKS) {
@@ -110,13 +186,25 @@ function standIn(world: World): void {
         if (a.oiled[i] === 0) status(world, i, Status.Oiled);
         a.oiled[i] = TICKS.oiled;
       } else if (
-        zs.kind[z] === ZoneKind.Grass &&
-        zs.state[z] === ZoneState.Burning &&
-        a.wet[i] === 0
+        ((zs.kind[z] === ZoneKind.Grass && zs.state[z] === ZoneState.Burning) ||
+          zs.kind[z] === ZoneKind.Lava) &&
+        a.wet[i] === 0 &&
+        a.species[i] !== Species.Cinderhulk &&
+        a.kind[i] !== ActorKind.Barrel
       ) {
         if (a.burning[i] === 0) status(world, i, Status.Burning);
-        a.burning[i] = TICKS.burning;
-        a.burnSource[i] = zs.source[z];
+        // Lava burns for half as long: walking out of it is the lesson, not a death sentence.
+        a.burning[i] =
+          zs.kind[z] === ZoneKind.Lava ? Math.max(a.burning[i], TICKS.burning >> 1) : TICKS.burning;
+        a.burnSource[i] = zs.kind[z] === ZoneKind.Lava ? -1 : zs.source[z];
+      } else if (
+        zs.kind[z] === ZoneKind.Frost &&
+        a.kind[i] === ActorKind.Enemy &&
+        (world.tick + z) % 30 === 0
+      ) {
+        // Frost left by a dash chills enemies who stand in it.
+        if (applyElementStatus(a, i, zs.source[z], Element.Frost, 1, 0) === 3)
+          status(world, i, Status.Frozen);
       }
     }
   }

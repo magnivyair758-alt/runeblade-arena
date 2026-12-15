@@ -6,6 +6,8 @@ import type { InputFrame } from '../core/inputFrame';
 import { Action } from './actors';
 import { TICK_S, TUNING } from '../content/tuning';
 import { stepActions } from './systems/actions';
+import { stepAI } from './systems/ai';
+import { stepRun } from './systems/run';
 import { stepHits } from './systems/hits';
 import { holdBuffers, readIntents } from './systems/intent';
 import { stepMovement } from './systems/movement';
@@ -25,6 +27,12 @@ const TRAINING_FILL = TUNING.ultimate.trainingFillPerS * TICK_S;
 export function stepWorld(world: World, inputs: readonly (InputFrame | undefined)[]): void {
   world.events.clear();
   readIntents(world, inputs);
+  if (world.run.holding()) {
+    // Boon choice, travel and end screens: only the run moves.
+    stepRun(world);
+    world.tick++;
+    return;
+  }
   if (world.hitStop > 0) {
     // Single-player hit-stop: the whole game holds still; presses wait in the buffer.
     world.hitStop--;
@@ -36,6 +44,7 @@ export function stepWorld(world: World, inputs: readonly (InputFrame | undefined
   world.grid.rebuild(world.actors);
   stepFreeze(world);
   stepActions(world, inputs);
+  stepAI(world);
   stepMovement(world, inputs, TICK_S);
   stepHits(world);
   stepProjectiles(world);
@@ -43,6 +52,7 @@ export function stepWorld(world: World, inputs: readonly (InputFrame | undefined
   stepZones(world);
   stepStatuses(world);
   stepUpkeep(world);
+  stepRun(world);
   if (world.training) {
     const a = world.actors;
     for (let slot = 0; slot < world.ultimate.length; slot++) {

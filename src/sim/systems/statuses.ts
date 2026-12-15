@@ -6,7 +6,9 @@
 import { Element } from '../../content/elements';
 import { REACTION, STATUS } from '../../content/statuses';
 import type { World } from '../world';
-import { dealDot } from './damage';
+import { Mod } from '../../content/boons';
+import { mod, slotOf } from './damage';
+import { dealDot } from './defeat';
 import { TICKS } from './reactions';
 import { steamAt } from './zones';
 
@@ -23,7 +25,16 @@ export function stepStatuses(world: World): void {
   for (let i = 0; i < a.highWater; i++) {
     if (a.alive[i] !== 1) continue;
     if (pulse) {
-      if (a.burning[i] > 0) dealDot(world, a.burnSource[i], i, BURN_PULSE, Element.Fire);
+      if (a.burning[i] > 0) {
+        const by = slotOf(world, a.burnSource[i]);
+        dealDot(
+          world,
+          a.burnSource[i],
+          i,
+          BURN_PULSE * (1 + mod(world, by, Mod.BurnDps)),
+          Element.Fire,
+        );
+      }
       const steam = steamAt(world, a.x[i], a.y[i]);
       if (steam >= 0) dealDot(world, world.zones.source[steam], i, STEAM_PULSE, Element.Fire);
     }

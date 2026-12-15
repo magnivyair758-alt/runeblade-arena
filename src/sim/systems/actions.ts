@@ -13,7 +13,12 @@ import { secondsToTicks, TUNING } from '../../content/tuning';
 import { Action, NO_COMBO, type ActorStore } from '../actors';
 import { SimEventType } from '../events';
 import { Buffered, COOLDOWN_SLOTS, SKILL_COOLDOWN, type World } from '../world';
+import { Mod } from '../../content/boons';
+import { ZoneKind } from '../zones';
+import { mod, slotOf as slotOfFighter } from './damage';
 import { castSpell, launch } from './spells';
+
+const FROST_TRAIL_LIFE = secondsToTicks(1.6);
 
 export const DASH_TICKS = secondsToTicks(TUNING.dash.durationS);
 export const DASH_SPEED = TUNING.dash.distance / (DASH_TICKS / TUNING.simHz);
@@ -49,7 +54,9 @@ function startDash(world: World, i: number, input: InputFrame | undefined): void
   a.dashX[i] = dx;
   a.dashY[i] = dy;
   a.invulnerable[i] = DASH_INVULNERABLE_TICKS;
-  a.dashCooldown[i] = DASH_COOLDOWN_TICKS;
+  a.dashCooldown[i] = Math.round(
+    DASH_COOLDOWN_TICKS / (1 + mod(world, slotOfFighter(world, i), Mod.DashCooldown)),
+  );
   const e = world.events.push(SimEventType.DashStart, world.tick, i);
   e.x = a.x[i];
   e.y = a.y[i];
@@ -118,7 +125,9 @@ function tryBuffered(
     if (cd >= 0) {
       const k = slot * COOLDOWN_SLOTS + cd;
       if (world.cooldowns[k] > 0) return false;
-      world.cooldowns[k] = secondsToTicks(spell.cooldownS);
+      world.cooldowns[k] = Math.round(
+        secondsToTicks(spell.cooldownS) * (1 - mod(world, slot, Mod.SpellCooldown)),
+      );
     } else {
       if (world.ultimate[slot] < TUNING.ultimate.max || world.tempest[slot] > 0) return false;
       world.ultimate[slot] = 0;
@@ -227,7 +236,7 @@ export function stepActions(world: World, inputs: readonly (InputFrame | undefin
     for (let k = 0; k < COOLDOWN_SLOTS; k++)
       if (world.cooldowns[base + k] > 0) world.cooldowns[base + k]--;
     const i = world.playerActor[slot];
-    if (i < 0 || a.alive[i] !== 1 || a.freeze[i] > 0) continue;
+    if (i < 0 || a.alive[i] !== 1 || a.freeze[i] > 0 || a.hp[i] <= 0) continue;
     const input = inputs[slot];
     if (a.invulnerable[i] > 0) a.invulnerable[i]--;
     if (a.dashCooldown[i] > 0) a.dashCooldown[i]--;
@@ -243,6 +252,9 @@ export function stepActions(world: World, inputs: readonly (InputFrame | undefin
         if (t >= STAGGER_TICKS) endAction(a, i);
         break;
       case Action.Dash:
+        if (mod(world, slot, Mod.DashFrostTrail) > 0 && t % 3 === 1) {
+          world.zones.spawn(ZoneKind.Frost, a.x[i], a.y[i], 46, FROST_TRAIL_LIFE, i);
+        }
         if (t >= DASH_TICKS) {
           // Leave the dash at walking pace so control returns smoothly.
           a.vx[i] = a.dashX[i] * TUNING.fighter.moveSpeed * 0.6;

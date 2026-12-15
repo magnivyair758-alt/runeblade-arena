@@ -9,10 +9,16 @@ import { Element, type ElementId } from '../../content/elements';
 import { REACTION, Reaction } from '../../content/statuses';
 import { msToTicks, TUNING } from '../../content/tuning';
 import { atan2Angle, cos16, sin16 } from '../../core/dmath';
+import { BULWARK, CINDERHULK, HURT_INVULNERABLE_S, Species } from '../../content/enemies';
+import { Mod, MOD_COUNT } from '../../content/boons';
+import { degreesToAngle } from '../../core/dmath';
+import { secondsToTicks } from '../../content/tuning';
 import { Action, ActorKind, NO_COMBO, TEAM_NEUTRAL } from '../actors';
+import { AiState } from '../aiState';
 import { EventFlag, SimEventType } from '../events';
 import type { World } from '../world';
 import { ZoneKind } from '../zones';
+import { defeat, staggerEnemy } from './defeat';
 import { applyElementStatus, consumeStatuses, findReaction, TICKS } from './reactions';
 
 export interface HitSpec {
@@ -27,7 +33,17 @@ export interface HitSpec {
   stacks: number;
   /** Extra EventFlag bits. */
   flags: number;
+  /** What dealt it, for boon modifiers. */
+  kind: HitKind;
 }
+
+export const HitKind = {
+  Weapon: 0,
+  Spell: 1,
+  Other: 2,
+} as const;
+
+export type HitKind = (typeof HitKind)[keyof typeof HitKind];
 
 export function makeSpec(): HitSpec {
   return {
@@ -39,6 +55,7 @@ export function makeSpec(): HitSpec {
     stop: 0,
     stacks: 0,
     flags: 0,
+    kind: HitKind.Other,
   };
 }
 
@@ -62,15 +79,23 @@ const buffers = [0, 1, 2, 3, 4, 5].map(() => new Int32Array(ACTOR_CAPACITY));
 const chainMark = new Uint32Array(ACTOR_CAPACITY);
 let chainStamp = 0;
 
+const HURT_TICKS = secondsToTicks(HURT_INVULNERABLE_S);
+const GUARD_HALF = degreesToAngle(BULWARK.guardDeg);
+
+/** A boon modifier of a player slot (0 for none or for non-players). */
+export function mod(world: World, slot: number, m: number): number {
+  return slot < 0 ? 0 : world.mods[slot * MOD_COUNT + m];
+}
+
 /** Player slot of an actor that is a player fighter, else -1. */
-function slotOf(world: World, i: number): number {
+export function slotOf(world: World, i: number): number {
   if (i < 0 || world.actors.kind[i] !== ActorKind.Fighter) return -1;
   const team = world.actors.team[i];
   return team < world.playerActor.length && world.playerActor[team] === i ? team : -1;
 }
 
-function addMeter(world: World, slot: number, amount: number): void {
-  if (slot < 0) return;
+export function addMeter(world: World, slot: number, amount: number): void {
+  if (slot < 0 || world.run.holding()) return;
   world.ultimate[slot] = Math.min(TUNING.ultimate.max, world.ultimate[slot] + amount);
 }
 
@@ -126,13 +151,34 @@ export function dealHit(
   depth = 0,
 ): void {
   const a = world.actors;
-  if (a.alive[target] !== 1 || a.invulnerable[target] > 0) return;
+  if (a.alive[target] !== 1 || a.invulnerable[target] > 0 || a.hp[target] <= 0) return;
   const rule = findReaction(a, target, spec.element, spec.heavy);
   const reaction = rule ? rule.id : 0;
   if (rule) consumeStatuses(a, target, rule.id);
 
   let damage = spec.damage * (rule ? rule.multiplier : 1);
   let flags = spec.flags | (spec.heavy ? EventFlag.Heavy : 0);
+  let knockback = spec.knockback;
+  const by = slotOf(world, source);
+  if (by >= 0) {
+    if (spec.kind === HitKind.Weapon) damage *= 1 + mod(world, by, Mod.WeaponDamage);
+    else if (spec.kind === HitKind.Spell) damage *= 1 + mod(world, by, Mod.SpellDamage);
+    if (a.burning[target] > 0) damage *= 1 + mod(world, by, Mod.BurningBonus);
+  }
+  if (a.kind[target] === ActorKind.Enemy) {
+    const species = a.species[target];
+    if (species === Species.Bulwark && a.aiState[target] !== AiState.Stagger) {
+      // The shield covers the front: hits travelling against its facing.
+      const off = Math.abs(((((dir + 32768 - a.aim[target]) & 0xffff) + 32768) & 0xffff) - 32768);
+      if (off <= GUARD_HALF) {
+        damage *= spec.heavy ? BULWARK.guardHeavy : BULWARK.guardScale;
+        knockback *= 0.3;
+        flags |= EventFlag.Shielded;
+      }
+    } else if (species === Species.Cinderhulk && a.aiState[target] === AiState.Vent) {
+      damage *= 1 + CINDERHULK.ventBonus;
+    }
+  }
   if (a.shield[target] > 0) {
     const absorbed = Math.min(a.shield[target], damage);
     a.shield[target] -= absorbed;
@@ -145,9 +191,11 @@ export function dealHit(
   const scale = a.kind[target] === ActorKind.Dummy ? TUNING.dummy.knockbackScale : 1;
   const nx = cos16(dir);
   const ny = sin16(dir);
-  if (spec.knockback > 0) {
-    a.kvx[target] = nx * spec.knockback * scale;
-    a.kvy[target] = ny * spec.knockback * scale;
+  const mass =
+    a.kind[target] === ActorKind.Enemy && a.species[target] === Species.Cinderhulk ? 0.08 : 1;
+  if (knockback > 0 && a.kind[target] !== ActorKind.Barrel) {
+    a.kvx[target] = nx * knockback * scale * mass;
+    a.kvy[target] = ny * knockback * scale * mass;
   }
   if (a.poise[target] <= 0) {
     a.poise[target] = spec.heavy ? a.maxPoise[target] : 0;
@@ -156,6 +204,8 @@ export function dealHit(
       if (a.kind[target] === ActorKind.Fighter) {
         a.setAction(target, Action.Stagger);
         a.comboStep[target] = NO_COMBO;
+      } else if (a.kind[target] === ActorKind.Enemy) {
+        staggerEnemy(world, target);
       }
       const s = world.events.push(SimEventType.Stagger, world.tick, source);
       s.target = target;
@@ -171,23 +221,19 @@ export function dealHit(
     s.x = a.x[target];
     s.y = a.y[target];
   }
-  addMeter(world, slotOf(world, source), damage * TUNING.ultimate.perDamageDealt);
-  addMeter(world, slotOf(world, target), damage * TUNING.ultimate.perDamageTaken);
+  addMeter(
+    world,
+    by,
+    damage * TUNING.ultimate.perDamageDealt * (1 + mod(world, by, Mod.UltimateCharge)),
+  );
+  const hurt = slotOf(world, target);
+  addMeter(world, hurt, damage * TUNING.ultimate.perDamageTaken);
+  if (by >= 0) world.run.damage[by] += damage;
+  // A struck fighter gets a moment untouchable, so a pack cannot lock it down.
+  if (hurt >= 0 && by < 0) a.invulnerable[target] = Math.max(a.invulnerable[target], HURT_TICKS);
 
-  if (a.hp[target] <= 0) {
-    flags |= EventFlag.Kill;
-    const b = world.events.push(SimEventType.Break, world.tick, source);
-    b.target = target;
-    b.x = a.x[target];
-    b.y = a.y[target];
-    // Training dummies reform at once; fighter defeat arrives with versus play.
-    if (a.team[target] === TEAM_NEUTRAL) {
-      a.hp[target] = a.maxHp[target];
-      a.clearStatuses(target);
-    } else {
-      a.hp[target] = 0;
-    }
-  }
+  const killed = a.hp[target] <= 0;
+  if (killed) flags |= EventFlag.Kill;
 
   let stop = spec.stop;
   if (stop > 0 && reaction) stop = Math.max(stop, HIT_STOP.reaction);
@@ -211,7 +257,9 @@ export function dealHit(
   e.flags = flags;
   e.element = spec.element;
 
+  if (killed) defeat(world, source, target, depth);
   if (rule) {
+    if (world.run.phase !== 0) world.run.reactions++;
     emitReaction(world, source, target, rule.id, a.x[target], a.y[target]);
     aftermath(world, source, target, rule.id, spec, depth);
   }
@@ -246,6 +294,7 @@ function aftermath(
       next.stop = 0;
       next.stacks = 0;
       next.flags = EventFlag.Reaction;
+      next.kind = HitKind.Other;
       const candidates = buffers[depth + 1];
       const n = world.grid.query(x, y, REACTION.conduction.chainRadius, 64, candidates);
       for (let k = 0; k < n; k++) {
@@ -283,6 +332,7 @@ function aftermath(
       next.stop = 0;
       next.stacks = 0;
       next.flags = EventFlag.Reaction;
+      next.kind = HitKind.Other;
       dealArea(world, source, x, y, REACTION.shatter.shardRadius, next, depth + 1, target);
       break;
     }
@@ -312,6 +362,7 @@ export function ignitionBlast(
   spec.stop = HIT_STOP.reaction;
   spec.stacks = 0;
   spec.flags = EventFlag.Reaction;
+  spec.kind = HitKind.Other;
   const e = world.events.push(SimEventType.Explosion, world.tick, source);
   e.x = x;
   e.y = y;
@@ -334,6 +385,8 @@ export function dealArea(
   spec: HitSpec,
   depth: number,
   exclude: number,
+  /** Team that is spared, when the source is gone (-1: the source's own team). */
+  team = -1,
 ): void {
   const a = world.actors;
   if (spec.element === Element.Fire) touchFire(world, x, y, radius, source);
@@ -341,44 +394,14 @@ export function dealArea(
   const n = world.grid.query(x, y, radius, 64, candidates);
   for (let k = 0; k < n; k++) {
     const t = candidates[k];
-    if (t === source || t === exclude || a.alive[t] !== 1 || !hostile(world, source, t)) continue;
+    if (t === source || t === exclude || a.alive[t] !== 1) continue;
+    if (team >= 0 ? a.team[t] === team && a.team[t] !== TEAM_NEUTRAL : !hostile(world, source, t))
+      continue;
     const dx = a.x[t] - x;
     const dy = a.y[t] - y;
     const reach = radius + a.radius[t];
     if (dx * dx + dy * dy > reach * reach) continue;
     const dir = dx * dx + dy * dy > 1e-6 ? atan2Angle(dy, dx) : a.aim[t];
     dealHit(world, source, t, spec, dir, depth);
-  }
-}
-
-/** Damage over time (burning, steam): no reactions, no knockback, no hit-stop. */
-export function dealDot(
-  world: World,
-  source: number,
-  target: number,
-  amount: number,
-  element: ElementId,
-): void {
-  const a = world.actors;
-  if (a.alive[target] !== 1 || amount <= 0) return;
-  a.hp[target] -= amount;
-  addMeter(world, slotOf(world, source), amount * TUNING.ultimate.perDamageDealt);
-  const e = world.events.push(SimEventType.Dot, world.tick, source);
-  e.target = target;
-  e.x = a.x[target];
-  e.y = a.y[target];
-  e.amount = amount;
-  e.element = element;
-  if (a.hp[target] <= 0) {
-    if (a.team[target] === TEAM_NEUTRAL) {
-      a.hp[target] = a.maxHp[target];
-      a.clearStatuses(target);
-    } else {
-      a.hp[target] = 0;
-    }
-    const b = world.events.push(SimEventType.Break, world.tick, source);
-    b.target = target;
-    b.x = a.x[target];
-    b.y = a.y[target];
   }
 }

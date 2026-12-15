@@ -8,9 +8,13 @@ import { Element } from '../../content/elements';
 import { TICK_S } from '../../content/tuning';
 import { atan2Angle } from '../../core/dmath';
 import { EventFlag, SimEventType } from '../events';
+import { TEAM_NEUTRAL } from '../actors';
 import { ProjectileFlag } from '../projectiles';
 import type { World } from '../world';
-import { dealArea, dealHit, HIT_STOP, hostile, makeSpec, touchFire } from './damage';
+import { Mod } from '../../content/boons';
+import { SpellId } from '../../content/spells';
+import { dealArea, dealHit, HIT_STOP, HitKind, makeSpec, mod, slotOf, touchFire } from './damage';
+import { launch } from './spells';
 
 const spec = makeSpec();
 const candidates = new Int32Array(ACTOR_CAPACITY);
@@ -25,12 +29,32 @@ function fillSpec(world: World, p: number): void {
   spec.stop = HIT_STOP.light;
   spec.stacks = ps.stacks[p];
   spec.flags = 0;
+  // Kind 0 is a weapon bolt (or an enemy shot); spell projectiles carry their spell id.
+  spec.kind = ps.kind[p] === 0 ? HitKind.Weapon : HitKind.Spell;
+}
+
+/** Cinder Bloom boon: a Fireball bursts into smaller embers that fly on and explode. */
+function split(world: World, p: number): void {
+  const ps = world.projectiles;
+  const owner = ps.owner[p];
+  const count = mod(world, slotOf(world, owner), Mod.FireballSplit);
+  if (count <= 0 || owner < 0 || world.actors.alive[owner] !== 1) return;
+  const base = atan2Angle(ps.vy[p], ps.vx[p]);
+  for (let k = 0; k < count; k++) {
+    const angle = (base + Math.round(((k - (count - 1) / 2) * 65536) / 10)) & 0xffff;
+    const q = launch(world, owner, SpellId.None, Element.Fire, angle, 520, 9, 200, 8, 120);
+    q.x = ps.x[p];
+    q.y = ps.y[p];
+    q.explodeRadius = 38;
+    world.projectiles.spawn(q);
+  }
 }
 
 /** Ends projectile p at its position, exploding if it explodes. */
 function end(world: World, p: number): void {
   const ps = world.projectiles;
   const exploded = ps.explodeRadius[p] > 0;
+  if (exploded && ps.kind[p] === SpellId.Fireball) split(world, p);
   if (exploded) {
     fillSpec(world, p);
     const e = world.events.push(SimEventType.Explosion, world.tick, ps.owner[p]);
@@ -47,6 +71,14 @@ function end(world: World, p: number): void {
   e.element = ps.element[p];
   e.flags = exploded ? EventFlag.Heavy : 0;
   ps.despawn(p);
+}
+
+/** True when (x, y) is inside a solid block. Waves wash over blocks; everything else stops. */
+function inBlock(world: World, x: number, y: number): boolean {
+  for (const b of world.arena.blocks) {
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return true;
+  }
+  return false;
 }
 
 /** Distance squared from (px, py) to the wave front of projectile p. */
@@ -80,7 +112,8 @@ export function stepProjectiles(world: World): void {
       ps.x[p] < r ||
       ps.y[p] < r ||
       ps.x[p] > world.arena.width - r ||
-      ps.y[p] > world.arena.height - r
+      ps.y[p] > world.arena.height - r ||
+      ((ps.flags[p] & ProjectileFlag.Wave) === 0 && inBlock(world, ps.x[p], ps.y[p]))
     ) {
       end(world, p);
       continue;
@@ -93,7 +126,7 @@ export function stepProjectiles(world: World): void {
       const t = candidates[k];
       const owner = ps.owner[p];
       if (t === owner || a.alive[t] !== 1 || a.invulnerable[t] > 0) continue;
-      if (owner >= 0 ? !hostile(world, owner, t) : a.team[t] === ps.team[p]) continue;
+      if (a.team[t] === ps.team[p] && a.team[t] !== TEAM_NEUTRAL) continue;
       const touch = r + a.radius[t];
       const dx = a.x[t] - ps.x[p];
       const dy = a.y[t] - ps.y[p];

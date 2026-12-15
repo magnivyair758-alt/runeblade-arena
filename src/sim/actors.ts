@@ -10,6 +10,10 @@ export const ActorKind = {
   None: 0,
   Fighter: 1,
   Dummy: 2,
+  /** Gauntlet enemies and bosses (species says which). */
+  Enemy: 3,
+  /** Oil barrels: break on any hit and explode. */
+  Barrel: 4,
 } as const;
 
 export type ActorKindId = (typeof ActorKind)[keyof typeof ActorKind];
@@ -28,6 +32,9 @@ export type ActionId = (typeof Action)[keyof typeof Action];
 
 /** comboStep value meaning no combo is in progress. */
 export const NO_COMBO = 255;
+
+/** Team of Gauntlet enemies. */
+export const TEAM_ENEMY = 254;
 
 /** Team of training dummies and other neutral targets. */
 export const TEAM_NEUTRAL = 255;
@@ -109,6 +116,29 @@ export class ActorStore {
   /** Who set this actor burning, for ultimate-meter credit (-1 for nobody). */
   readonly burnSource: Int16Array;
 
+  // Enemy brains (sim/systems/ai.ts).
+  /** Species id (content/enemies). */
+  readonly species: Uint8Array;
+  readonly aiState: Uint8Array;
+  /** Ticks in the current AI state. */
+  readonly aiTimer: Uint16Array;
+  /** Ticks before the next attack may start. */
+  readonly aiCooldown: Uint16Array;
+  /** Player slot being hunted, -1 for none. */
+  readonly aiTarget: Int8Array;
+  /** 1 while holding an attack token on aiTarget. */
+  readonly hasToken: Uint8Array;
+  /** Where the current attack lands (telegraph point). */
+  readonly aiX: Float64Array;
+  readonly aiY: Float64Array;
+  /** Next waypoint of a planned path, and ticks before it is planned again. */
+  readonly wayX: Float64Array;
+  readonly wayY: Float64Array;
+  readonly pathTimer: Uint8Array;
+  /** Boss phase (0-2) and a counter of attacks in the phase. */
+  readonly aiPhase: Uint8Array;
+  readonly aiCount: Uint8Array;
+
   constructor(capacity: number) {
     if (capacity > MASK_WORDS * 32) throw new Error('actor capacity exceeds the hit mask');
     this.capacity = capacity;
@@ -153,6 +183,19 @@ export class ActorStore {
     this.shield = new Float64Array(capacity);
     this.shieldTicks = new Uint16Array(capacity);
     this.burnSource = new Int16Array(capacity);
+    this.species = new Uint8Array(capacity);
+    this.aiState = new Uint8Array(capacity);
+    this.aiTimer = new Uint16Array(capacity);
+    this.aiCooldown = new Uint16Array(capacity);
+    this.aiTarget = new Int8Array(capacity);
+    this.hasToken = new Uint8Array(capacity);
+    this.aiX = new Float64Array(capacity);
+    this.aiY = new Float64Array(capacity);
+    this.wayX = new Float64Array(capacity);
+    this.wayY = new Float64Array(capacity);
+    this.pathTimer = new Uint8Array(capacity);
+    this.aiPhase = new Uint8Array(capacity);
+    this.aiCount = new Uint8Array(capacity);
   }
 
   /** Removes every status effect from an actor. */
@@ -208,6 +251,19 @@ export class ActorStore {
       this.dashCooldown[i] = 0;
       this.freeze[i] = 0;
       this.castSpell[i] = 0;
+      this.species[i] = 0;
+      this.aiState[i] = 0;
+      this.aiTimer[i] = 0;
+      this.aiCooldown[i] = 0;
+      this.aiTarget[i] = -1;
+      this.hasToken[i] = 0;
+      this.aiX[i] = x;
+      this.aiY[i] = y;
+      this.wayX[i] = x;
+      this.wayY[i] = y;
+      this.pathTimer[i] = 0;
+      this.aiPhase[i] = 0;
+      this.aiCount[i] = 0;
       this.clearStatuses(i);
       this.clearHitMask(i);
       if (i >= this.highWater) this.highWater = i + 1;
@@ -285,6 +341,19 @@ export class ActorStore {
       this.shield,
       this.shieldTicks,
       this.burnSource,
+      this.species,
+      this.aiState,
+      this.aiTimer,
+      this.aiCooldown,
+      this.aiTarget,
+      this.hasToken,
+      this.aiX,
+      this.aiY,
+      this.wayX,
+      this.wayY,
+      this.pathTimer,
+      this.aiPhase,
+      this.aiCount,
     ].map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   }
 }

@@ -8,7 +8,7 @@ import { degreesToAngle } from '../../core/dmath';
 import { arcHitsCircle } from '../collision';
 import type { World } from '../world';
 import { attackIsActive } from './actions';
-import { dealHit, HIT_STOP, hostile, makeSpec } from './damage';
+import { dealHit, HIT_STOP, HitKind, hostile, makeSpec } from './damage';
 import { atan2Angle } from '../../core/dmath';
 
 const candidates = new Int32Array(ACTOR_CAPACITY);
@@ -32,6 +32,7 @@ export function stepHits(world: World): void {
     spec.stop = attack.hitStop === 'heavy' ? HIT_STOP.heavy : HIT_STOP.light;
     spec.stacks = 0;
     spec.flags = attack.heavy ? 8 : 0;
+    spec.kind = HitKind.Weapon;
     const n = world.grid.query(a.x[i], a.y[i], attack.shape.radius, 64, candidates);
     for (let k = 0; k < n; k++) {
       const t = candidates[k];

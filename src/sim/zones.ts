@@ -11,6 +11,21 @@ export const ZoneKind = {
   Grass: 2,
   /** Blocks vision and burns 2 per second (Steam burst). */
   Steam: 3,
+  /** Lava cracks and pools: Burning to whoever stands in them. */
+  Lava: 4,
+  /** A marked spot that bursts when its life runs out (Hexer curses, meteors, lava to come). */
+  Mark: 5,
+  /** An expanding shockwave ring (Cinderhulk slams). */
+  Ring: 6,
+  /** Frost left by a dash (boon): chills enemies standing in it. */
+  Frost: 7,
+} as const;
+
+/** What a Mark does when it bursts (ZoneStore.variant). */
+export const MarkKind = {
+  Hex: 0,
+  Meteor: 1,
+  LavaPool: 2,
 } as const;
 
 export type ZoneKindId = (typeof ZoneKind)[keyof typeof ZoneKind];
@@ -38,6 +53,10 @@ export class ZoneStore {
   readonly life: Uint16Array;
   /** Actor that created or lit it, for credit (-1 for nobody). */
   readonly source: Int16Array;
+  /** Mark kind, or other per-kind detail. */
+  readonly variant: Uint8Array;
+  /** Rings: actors already struck (4 words per zone). */
+  readonly hitMask: Uint32Array;
 
   constructor(capacity: number) {
     this.capacity = capacity;
@@ -50,6 +69,17 @@ export class ZoneStore {
     this.timer = new Uint16Array(capacity);
     this.life = new Uint16Array(capacity);
     this.source = new Int16Array(capacity);
+    this.variant = new Uint8Array(capacity);
+    this.hitMask = new Uint32Array(capacity * 4);
+  }
+
+  /** Marks `target` as struck by zone z; false if it already was. */
+  markHit(z: number, target: number): boolean {
+    const word = z * 4 + (target >>> 5);
+    const bit = 1 << (target & 31);
+    if ((this.hitMask[word] & bit) !== 0) return false;
+    this.hitMask[word] |= bit;
+    return true;
   }
 
   spawn(
@@ -71,6 +101,8 @@ export class ZoneStore {
       this.timer[i] = 0;
       this.life[i] = life;
       this.source[i] = source;
+      this.variant[i] = 0;
+      this.hitMask.fill(0, i * 4, i * 4 + 4);
       if (i >= this.highWater) this.highWater = i + 1;
       return i;
     }
@@ -94,6 +126,8 @@ export class ZoneStore {
       this.timer,
       this.life,
       this.source,
+      this.variant,
+      this.hitMask,
     ].map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   }
 }
