@@ -47,6 +47,8 @@ export interface TestHooks {
   resume(): void;
   /** Advances a paused game by `ms` in frames of `frameMs`, simulating and rendering each. */
   advance(ms: number, frameMs?: number): void;
+  /** Advances a paused game by `ms` of simulation, rendering only the last frame (fast). */
+  fastForward(ms: number): void;
   /** Replaces device input with a fixed frame (null gives control back to the devices). */
   setInput(frame: Partial<Omit<InputFrame, 'tick'>> | null): void;
   /** Gauntlet: removes every enemy and ends the room's waves, so the room clears. */
@@ -152,6 +154,19 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
         clock += frameMs;
         loop.advance(clock);
       }
+    },
+    fastForward(ms) {
+      if (!paused) this.pause();
+      const step = (1000 / 60) * 5;
+      const end = clock + ms;
+      loop.renderEnabled = false;
+      while (clock + step <= end + 1e-6) {
+        clock += step;
+        loop.advance(clock);
+      }
+      loop.renderEnabled = true;
+      clock = end;
+      loop.advance(clock);
     },
     setInput(frame) {
       if (!frame) {

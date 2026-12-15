@@ -63,6 +63,9 @@ export class FixedStepLoop {
     return this.accumulator / this.options.stepMs;
   }
 
+  /** Test hooks turn rendering off to fast-forward the simulation. */
+  renderEnabled = true;
+
   /** Forgets elapsed time, e.g. after the page was hidden; the next advance() only starts timing. */
   reset(): void {
     this.lastFrameTime = null;
@@ -110,6 +113,7 @@ export class FixedStepLoop {
       this.accumulator = kept;
     }
 
+    if (!this.renderEnabled) return report;
     this.options.onRender(this.accumulator / stepMs, frameMs, now);
     report.rendered = true;
     return report;

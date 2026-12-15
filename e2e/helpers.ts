@@ -57,6 +57,11 @@ export async function advance(page: Page, ms: number): Promise<void> {
   await page.evaluate((duration) => window.__runeblade?.advance(duration), ms);
 }
 
+/** Advances a paused game by `ms` of simulation, drawing only the last frame. */
+export async function fastForward(page: Page, ms: number): Promise<void> {
+  await page.evaluate((duration) => window.__runeblade?.fastForward(duration), ms);
+}
+
 export async function fighter(page: Page): Promise<NonNullable<TestState['fighter']>> {
   const s = await state(page);
   expect(s.fighter).not.toBeNull();
