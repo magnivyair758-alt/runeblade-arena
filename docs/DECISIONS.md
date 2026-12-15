@@ -245,6 +245,19 @@ Each entry: the decision, the options considered and the reason. Newest last.
 - Modes start from a menu (Gauntlet, Battleground, Training); the game pauses behind it. A link
   may name a mode (`?mode=gauntlet`), which tests and screenshots use.
 
+## D-032 Character rig and generative music (Phase 4, first part)
+
+- Fighters are hooded rune knights: baked parts (legs, torso, arms, hood front and back, eye
+  glow), drawn 1.2x so they read on phones, with a walk cycle, bob, lean, breathing, dash
+  stretch, swing anticipation and follow-through, a raised guard with a light arc, a stagger
+  wobble, a white silhouette flash on hit, and a 6-point verlet cape (MeshRope) in the team
+  colour. Faces stay hidden in the hood: no skin tones, nothing to copy, kid-safe.
+- Music: Ember Forge theme in D Phrygian at 116 BPM, 8 bars, stems pad, bass, percussion,
+  plucked arpeggio (Karplus-Strong computed in code) and a boss layer of war drums; a menu theme
+  in A Aeolian at 76 BPM with FM bells. Stems render offline in the background (about 6 s on a
+  slow machine), are levelled to a loudness per stem and fold their tails so loops are seamless.
+  Intensity 0-3 fades stems on bar lines; big impacts duck the music 6 dB for 300 ms.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

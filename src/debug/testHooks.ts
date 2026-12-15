@@ -32,6 +32,7 @@ export interface TestState {
   ultimate: number;
   loadout: string;
   audioReady: boolean;
+  musicReady: boolean;
   /** Gauntlet: run phase, room, wave, enemies alive, kills; Battleground: phase, round, wins. */
   run: { phase: number; room: number; wave: number; enemies: number; kills: number };
   versus: { phase: number; round: number; wins: number[] };
@@ -69,7 +70,8 @@ declare global {
 }
 
 export function installTestHooks(ctx: DebugContext): TestHooks {
-  const { world, game, render, input, loop, raf, stats, audio, loadoutButton, startMode } = ctx;
+  const { world, game, render, input, loop, raf, stats, audio, loadoutButton, startMode, music } =
+    ctx;
   let paused = false;
   let clock = 0;
   let hits = 0;
@@ -126,6 +128,7 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
         },
         fighters: Array.from(world.playerActor).filter((f) => f >= 0).length,
         audioReady: audio.ready,
+        musicReady: music.ready,
       };
     },
     pause() {

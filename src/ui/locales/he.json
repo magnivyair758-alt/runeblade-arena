@@ -177,5 +177,11 @@
   "vs.champion": "אלוף הזירה",
   "vs.winner": "{name} ניצח/ה במשחק",
   "vs.line": "{wins} סיבובים · {kos} הפלות",
-  "vs.again": "משחק חוזר"
+  "vs.again": "משחק חוזר",
+  "hint.guard": "הגנה (בתזמון: הדיפה)",
+  "menu.bots": "בוטים: {level}",
+  "difficulty.easy": "קל",
+  "difficulty.normal": "רגיל",
+  "difficulty.hard": "קשה",
+  "difficulty.nightmare": "סיוט"
 }

@@ -10,7 +10,7 @@ import type { World } from '../sim/world';
 const WIDTH = 64;
 const HEIGHT = 7;
 /** Above the orb, in world units. */
-const LIFT = 78;
+const LIFT = 94;
 
 interface Bar {
   root: Container;

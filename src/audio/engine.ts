@@ -76,6 +76,15 @@ export class AudioEngine {
     }
   }
 
+  /** The running context, once a gesture has created it (for the music player). */
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
+
+  bus(id: BusId): GainNode | null {
+    return this.buses ? this.buses[id] : null;
+  }
+
   /** Creates or resumes the context; call from user gestures (mobile browsers require one). */
   unlock(): void {
     if (typeof AudioContext === 'undefined') return;

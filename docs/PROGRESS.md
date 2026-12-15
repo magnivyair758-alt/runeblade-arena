@@ -97,6 +97,12 @@ Phase 3: Enemies, the Ember Forge and the Battleground (with D-028 to D-031)
   Battleground and menu-button tests (42 e2e in all). Screenshots of menu (en/he), Gauntlet,
   boons, boss, victory, Battleground (en/he) and phone reviewed.
 
+Phase 4 (first part, D-032)
+
+- Character rig with procedural animation and a verlet cape; touch Guard button; Guard in the
+  keyboard and gamepad hints; generative music (Ember Forge theme with 5 stems, menu theme),
+  intensity by game state, ducking; bot difficulty chip in the menu.
+
 ## In progress
 
 Working without stops (D-028): Phase 4 (art and audio pass) next.
@@ -121,7 +127,6 @@ Phase 4 art and audio pass, then menus and saves (Phase 5): see docs/PLAN.md.
 - Statuses show on dummies; fighters do not show them yet (only dummies can be hit until
   enemies arrive in Phase 3). The weapon skill has no touch button yet (Arcane Staff only).
 - 20 of the 36 boons are listed but not yet offered (their effects come with Phase 9 content).
-- Bots are good at spacing but do not yet guard or parry.
 - Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
   in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
   draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.

@@ -33,6 +33,10 @@ function inside(b: ButtonSpot, x: number, y: number, slop: number): boolean {
 export class TouchButtons {
   readonly attack = spot(44);
   readonly dash = spot(34);
+  /** Hold to guard (weapons with a guard skill); hidden otherwise. */
+  readonly guard = spot(32);
+  /** Set by the game: whether the current weapon can guard. */
+  guardShown = false;
   readonly spells: readonly ButtonSpot[] = [spot(30), spot(30), spot(30)];
   readonly ultimate = spot(32);
   /** Release a dragged spell here to cancel it. */
@@ -67,6 +71,8 @@ export class TouchButtons {
     a.y = screenH - safeBottom - 22 - a.r;
     this.dash.x = a.x - 175;
     this.dash.y = a.y + 8;
+    this.guard.x = this.dash.x + 6;
+    this.guard.y = this.dash.y - 92;
     // Spells in an arc around Attack, from left to above.
     const angles = [200, 240, 282];
     for (let k = 0; k < 3; k++) {
@@ -101,6 +107,10 @@ export class TouchButtons {
       this.spellStartY = y;
       return true;
     }
+    if (this.guardShown && !this.guard.pressed && inside(this.guard, x, y, HIT_SLOP)) {
+      this.press(this.guard, pointerId);
+      return true;
+    }
     for (const b of [this.dash, this.ultimate]) {
       if (b.pressed || !inside(b, x, y, HIT_SLOP)) continue;
       this.press(b, pointerId);
@@ -125,6 +135,7 @@ export class TouchButtons {
     }
     return (
       (this.dash.pressed && this.dash.pointerId === pointerId) ||
+      (this.guard.pressed && this.guard.pointerId === pointerId) ||
       (this.ultimate.pressed && this.ultimate.pointerId === pointerId)
     );
   }
@@ -146,7 +157,7 @@ export class TouchButtons {
       this.cancelHover = false;
       return true;
     }
-    for (const b of [this.dash, this.ultimate]) {
+    for (const b of [this.dash, this.guard, this.ultimate]) {
       if (!b.pressed || b.pointerId !== pointerId) continue;
       this.release(b);
       return true;
@@ -155,7 +166,8 @@ export class TouchButtons {
   }
 
   cancel(): void {
-    for (const b of [this.attack, this.dash, this.ultimate, ...this.spells]) this.release(b);
+    for (const b of [this.attack, this.dash, this.guard, this.ultimate, ...this.spells])
+      this.release(b);
     this.dragAim = Number.NaN;
     this.aimingSpell = -1;
     this.spellAim = Number.NaN;
@@ -168,6 +180,7 @@ export class TouchButtons {
     return (
       (this.attack.pressed ? Button.Attack : 0) |
       (this.dash.pressed ? Button.Dash : 0) |
+      (this.guard.pressed ? Button.Skill : 0) |
       (this.ultimate.pressed ? Button.Ultimate : 0) |
       this.pendingBits
     );

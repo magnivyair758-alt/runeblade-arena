@@ -5,6 +5,7 @@
  */
 
 import { Element } from '../content/elements';
+import { Species } from '../content/enemies';
 import { SpellId } from '../content/spells';
 import { Reaction } from '../content/statuses';
 import type { Haptics } from '../platform/haptics';
@@ -15,6 +16,13 @@ import type { World } from '../sim/world';
 import { playArenaEvent, playHurt } from './arenaAudio';
 import type { AudioEngine } from './engine';
 import type { SoundId } from './recipes';
+
+/** Arena events loud enough to duck the music. */
+const BIG: ReadonlySet<number> = new Set([
+  SimEventType.Parried,
+  SimEventType.WallHit,
+  SimEventType.BossPhase,
+]);
 
 /** The sound each spell makes when it takes effect. */
 const SPELL_SOUND: Readonly<Record<number, SoundId>> = {
@@ -63,6 +71,8 @@ export class GameAudio {
   private readonly world: World;
   /** Converts a world position to a stereo position in -1..1. */
   private readonly panOf: (worldX: number, worldY: number) => number;
+  /** Lowers the music for a moment under a big impact (set by the game). */
+  duck: () => void = () => undefined;
   /** Rumbles the active gamepad, if any. */
   private readonly rumble: (ms: number, strong: number, weak: number) => void;
 
@@ -131,6 +141,7 @@ export class GameAudio {
         this.rumble(120, 0.8, 0.5);
         break;
       case SimEventType.Reaction: {
+        this.duck();
         const sting = STING[e.amount] as (typeof STING)[number] | undefined;
         if (!sting) break;
         this.audio.play('sting', { pan, rate: sting.rate });
@@ -146,7 +157,9 @@ export class GameAudio {
         if (e.amount === Status.Frozen) this.audio.play('iceHit', { pan, rate: 0.7 });
         break;
       default:
-        playArenaEvent(this.audio, this.haptics, this.rumble, this.world, e, pan);
+        if (!playArenaEvent(this.audio, this.haptics, this.rumble, this.world, e, pan)) break;
+        if (BIG.has(e.type) || (e.type === SimEventType.Attack && e.amount === Species.Cinderhulk))
+          this.duck();
         break;
     }
   }

@@ -30,7 +30,10 @@ import { TRAINING_LOADOUTS } from './content/loadouts';
 import { createHudState, updateHudState } from './ui/hudState';
 import { LoadoutButton } from './ui/loadoutButton';
 import { Session } from './game/session';
+import { updateMusic } from './game/musicScene';
+import { MusicPlayer } from './audio/music/player';
 import { Menu, type ModeId } from './ui/menu';
+import { DifficultyChip } from './ui/difficultyChip';
 import { RunUi } from './ui/runUi';
 import { VersusUi } from './ui/versusUi';
 import { detectLanguage, onLanguageChange, setLanguage, t } from './ui/i18n';
@@ -91,6 +94,7 @@ async function boot(): Promise<void> {
 
   const audio = new AudioEngine();
   const audioReady = audio.renderAll();
+  const music = new MusicPlayer(audio);
   const unlockAudio = (): void => {
     audio.unlock();
   };
@@ -155,6 +159,9 @@ async function boot(): Promise<void> {
   const sounds = new GameAudio(audio, haptics, world, panOf, (ms, strong, weak) => {
     input.gamepad.rumble(ms, strong, weak);
   });
+  sounds.duck = () => {
+    music.duck();
+  };
   game.onFootstep = (screenX) => {
     sounds.footstep(((screenX / Math.max(1, game.fit.screenW)) * 2 - 1) * 0.7);
   };
@@ -211,6 +218,10 @@ async function boot(): Promise<void> {
     menu.dock(loadoutButton.element);
     menu.show(canResume);
   };
+  const difficultyChip = new DifficultyChip((level) => {
+    session.difficulty = level;
+  }, playSound);
+  menu.dock(difficultyChip.element);
   // A Menu chip for touch and mouse (Escape does the same on a keyboard).
   const menuChip = document.createElement('button');
   menuChip.type = 'button';
@@ -287,6 +298,7 @@ async function boot(): Promise<void> {
         mouse.y = input.mouse.y;
       }
       const me = world.playerActor[0];
+      input.touch.buttons.guardShown = world.playerWeapon[0].guard === true;
       input.touch.buttons.dashCooldown =
         me >= 0 ? world.actors.dashCooldown[me] / dashCooldownTicks : 0;
       updateHudState(
@@ -311,6 +323,7 @@ async function boot(): Promise<void> {
       });
       runUi.update(world, 0, session.mode === 'gauntlet', input.activeDevice, game.hurtFlash, now);
       versusUi.update(world, 0, session.mode === 'battleground', now);
+      updateMusic(music, world, session.mode, menu.isOpen);
       render.app.render();
       const moving = frames[0].moveX !== 0 || frames[0].moveY !== 0;
       shell.notePlayerMoving(moving ? frameMs / 1000 : 0);
@@ -332,6 +345,8 @@ async function boot(): Promise<void> {
   });
 
   await audioReady;
+  // Music renders in the background; it starts once its stems are ready.
+  void music.prepare().catch(() => undefined);
   raf.start();
   shell.setLoading(false);
   // A link may name a mode (?mode=gauntlet); otherwise the menu opens over Training.
@@ -361,6 +376,7 @@ async function boot(): Promise<void> {
       audio,
       loadoutButton,
       startMode,
+      music,
     });
   }
   document.documentElement.dataset.ready = 'true';

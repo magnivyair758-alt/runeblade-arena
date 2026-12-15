@@ -38,6 +38,8 @@ test('a cleared Gauntlet room offers boons that can be picked by click', async (
 });
 
 test('the Battleground runs rounds between four fighters with bots', async ({ page }) => {
+  // A simulated minute through the software renderer is slow on CI machines.
+  test.setTimeout(150_000);
   const console = watchConsole(page);
   await openGame(page, '/?mode=battleground&lang=en');
   await expect(page.getByTestId('scoreboard')).toBeVisible();

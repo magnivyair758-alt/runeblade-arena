@@ -18,6 +18,7 @@ export interface FxAtlas {
   readonly digits: readonly Texture[];
   readonly buttonAttack: Texture;
   readonly buttonDash: Texture;
+  readonly buttonGuard: Texture;
 }
 
 /** Frame rectangles inside the particle atlas (logical units). */
@@ -274,6 +275,32 @@ function buttonDash(): Texture {
   return bakeTexture(b, 'buttonDash');
 }
 
+/** Guard button: a rounded kite shield with a centre ridge, 72 CSS px. */
+function buttonGuard(): Texture {
+  const b = createBakeCanvas(72, 72, 3);
+  buttonBase(b, 33);
+  const { ctx } = b;
+  ctx.shadowColor = 'rgba(160,220,255,0.9)';
+  ctx.shadowBlur = 6;
+  ctx.strokeStyle = '#e6f6ff';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(36, 20);
+  ctx.quadraticCurveTo(46, 24, 50, 24);
+  ctx.quadraticCurveTo(50, 44, 36, 53);
+  ctx.quadraticCurveTo(22, 44, 22, 24);
+  ctx.quadraticCurveTo(26, 24, 36, 20);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(36, 26);
+  ctx.lineTo(36, 46);
+  ctx.stroke();
+  return bakeTexture(b, 'buttonGuard');
+}
+
 export function bakeFx(): FxAtlas {
   return {
     particles: particleAtlas(),
@@ -282,5 +309,6 @@ export function bakeFx(): FxAtlas {
     digits: digits(),
     buttonAttack: buttonAttack(),
     buttonDash: buttonDash(),
+    buttonGuard: buttonGuard(),
   };
 }

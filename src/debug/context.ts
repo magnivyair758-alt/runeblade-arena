@@ -4,6 +4,7 @@
  */
 
 import type { AudioEngine } from '../audio/engine';
+import type { MusicPlayer } from '../audio/music/player';
 import type { LoadoutButton } from '../ui/loadoutButton';
 import type { QualityTier } from '../config/quality';
 import type { FrameStats } from '../core/frameStats';
@@ -32,5 +33,6 @@ export interface DebugContext {
   readonly audio: AudioEngine;
   readonly loadoutButton: LoadoutButton;
   /** Starts a mode as the menu does. */
+  readonly music: MusicPlayer;
   readonly startMode: (mode: 'training' | 'gauntlet' | 'battleground') => void;
 }

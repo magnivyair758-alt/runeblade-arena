@@ -68,3 +68,10 @@ test('sounds are rendered at load', async ({ page }) => {
   await page.locator('#app').click({ position: { x: 10, y: 200 } });
   await expect.poll(async () => (await state(page)).audioReady, { timeout: 5000 }).toBe(true);
 });
+
+test('renders the generative music stems in the background', async ({ page }) => {
+  await openGame(page);
+  const started = Date.now();
+  await expect.poll(async () => (await state(page)).musicReady, { timeout: 30_000 }).toBe(true);
+  console.log(`music ready after ${String(Date.now() - started)} ms`);
+});

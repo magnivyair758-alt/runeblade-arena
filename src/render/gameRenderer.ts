@@ -24,6 +24,7 @@ import { arenaFeedback } from './arenaFeedback';
 import { HazardView } from './hazardView';
 import { bakeFx, type FxAtlas } from './bake/fx';
 import { bakeSpellArt, type SpellArt } from './bake/spellArt';
+import { bakeRig, type RigArt } from './bake/rig';
 import { bakeSprites, type SpriteAtlas } from './bake/sprites';
 import { Camera } from './camera';
 import { FighterBars } from './fighterBars';
@@ -72,6 +73,7 @@ export class GameRenderer {
   readonly shake = new Shake();
   readonly interpolation: InterpolationBuffer;
   readonly atlas: SpriteAtlas;
+  private readonly rig: RigArt;
   readonly fx: FxAtlas;
   readonly effects: FxDirector;
   readonly spellArt: SpellArt;
@@ -122,6 +124,8 @@ export class GameRenderer {
     dashing: false,
     recoil: 0,
     castGlow: 0,
+    guarding: false,
+    staggered: false,
   };
   private readonly swingTiming = { startup: 0, active: 0, recovery: 0, heavy: false };
 
@@ -131,6 +135,7 @@ export class GameRenderer {
     const { layers } = render;
     const arena = world.arena;
     this.atlas = bakeSprites();
+    this.rig = bakeRig();
     this.fx = bakeFx();
     this.dummyTexture = bakeDummy();
 
@@ -225,6 +230,8 @@ export class GameRenderer {
         const tint = SpellPresenter.numberTint(e.element, heavy);
         this.numbers.show(e.target, e.amount, a.x[e.target], a.y[e.target] - 96, heavy, tint);
         this.actorViews.hit(e.target, angleToRadians(e.angle), heavy || !physical);
+        for (let s = 0; s < this.fighters.length; s++)
+          if (this.world.playerActor[s] === e.target) this.fighters[s]?.hit();
         if (this.world.playerActor[this.localSlot] === e.target) this.hurt(e.amount);
         this.spells.handleEvent(e);
         break;
@@ -326,6 +333,7 @@ export class GameRenderer {
       if (!view) {
         view = new FighterView(
           this.atlas,
+          this.rig,
           this.render.layers,
           TEAM_STYLES[slot]?.color ?? 0xffffff,
         );

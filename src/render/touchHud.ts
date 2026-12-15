@@ -22,6 +22,8 @@ export interface TouchButtonView {
 export interface TouchButtonsView {
   readonly attack: TouchButtonView;
   readonly dash: TouchButtonView;
+  readonly guard: TouchButtonView;
+  readonly guardShown: boolean;
   /** Dash cooldown left, 0..1. */
   readonly dashCooldown: number;
 }
@@ -32,6 +34,7 @@ export class TouchHud {
   private readonly buttons = new Container();
   private readonly attack: Sprite;
   private readonly dash: Sprite;
+  private readonly guard: Sprite;
   private readonly wipe = new Graphics();
   private lastWipe = -1;
 
@@ -40,7 +43,8 @@ export class TouchHud {
     this.knob = new Sprite({ texture: atlas.stickKnob, anchor: 0.5, visible: false });
     this.attack = new Sprite({ texture: fx.buttonAttack, anchor: 0.5 });
     this.dash = new Sprite({ texture: fx.buttonDash, anchor: 0.5 });
-    this.buttons.addChild(this.attack, this.dash, this.wipe);
+    this.guard = new Sprite({ texture: fx.buttonGuard, anchor: 0.5 });
+    this.buttons.addChild(this.attack, this.dash, this.guard, this.wipe);
     this.buttons.visible = false;
     layer.addChild(this.base, this.knob, this.buttons);
   }
@@ -59,6 +63,8 @@ export class TouchHud {
     if (!showTouch) return;
     this.placeButton(this.attack, buttons.attack, 96);
     this.placeButton(this.dash, buttons.dash, 72);
+    this.guard.visible = buttons.guardShown;
+    if (buttons.guardShown) this.placeButton(this.guard, buttons.guard, 72);
     this.dash.alpha = buttons.dashCooldown > 0 ? 0.55 : 1;
     const wipe = Math.round(buttons.dashCooldown * 60) / 60;
     if (wipe !== this.lastWipe) {

@@ -171,6 +171,7 @@ export class Shell {
           item('hint.aim', glyph(ICON_MOUSE, '', true)),
           item('hint.attack', el('kbd', undefined, t('key.click'))),
           item('hint.dash', el('kbd', undefined, t('key.space'))),
+          item('hint.guard', el('kbd', undefined, t('key.rightClick'))),
         );
         break;
       case 'gamepad':
@@ -179,6 +180,7 @@ export class Shell {
           item('hint.aim', glyph(t('control.rightStick'), 'stick')),
           item('hint.attack', glyph(t('control.padAttack'), 'stick')),
           item('hint.dash', glyph(t('control.padDash'), 'stick')),
+          item('hint.guard', glyph('LT', 'stick')),
         );
         break;
       case 'touch':

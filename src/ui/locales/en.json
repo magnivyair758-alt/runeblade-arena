@@ -177,5 +177,11 @@
   "vs.champion": "Champion of the Pit",
   "vs.winner": "{name} wins the match",
   "vs.line": "{wins} rounds · {kos} knockouts",
-  "vs.again": "Rematch"
+  "vs.again": "Rematch",
+  "hint.guard": "Guard (tap in time to parry)",
+  "menu.bots": "Bots: {level}",
+  "difficulty.easy": "Easy",
+  "difficulty.normal": "Normal",
+  "difficulty.hard": "Hard",
+  "difficulty.nightmare": "Nightmare"
 }
