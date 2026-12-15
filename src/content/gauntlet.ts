@@ -51,6 +51,8 @@ export const RUN_TIMING = {
   introS: 2,
   bossIntroS: 3,
   clearS: 1.6,
+  /** Simple mode (D-033): a cleared room grants a random boon at once, no choice screen. */
+  autoBoon: true as boolean,
   travelS: 1.2,
   /** A wave also starts when the last one has stood this long. */
   waveMaxS: 24,

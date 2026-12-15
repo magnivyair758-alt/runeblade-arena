@@ -5,6 +5,7 @@
  * auto-aim; release over the cancel zone to cancel. Pure state machine: positions are CSS px.
  */
 
+import { SPELL_SLOTS } from '../config/controls';
 import { Button } from '../core/inputFrame';
 
 export interface ButtonSpot {
@@ -74,7 +75,8 @@ export class TouchButtons {
     this.guard.x = this.dash.x + 6;
     this.guard.y = this.dash.y - 92;
     // Spells in an arc around Attack, from left to above.
-    const angles = [200, 240, 282];
+    // Two visible slots sit left and above; the hidden third keeps a spot off to the side.
+    const angles = [212, 268, 160];
     for (let k = 0; k < 3; k++) {
       const rad = (angles[k] * Math.PI) / 180;
       this.spells[k].x = a.x + Math.cos(rad) * 100;
@@ -96,7 +98,7 @@ export class TouchButtons {
       this.dragAim = Number.NaN;
       return true;
     }
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < SPELL_SLOTS; k++) {
       const s = this.spells[k];
       if (s.pressed || this.aimingSpell >= 0 || !inside(s, x, y, HIT_SLOP)) continue;
       this.press(s, pointerId);

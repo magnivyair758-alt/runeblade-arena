@@ -3,6 +3,7 @@
  * cooldown fractions, ultimate meter, key glyphs for the active device, touch button positions.
  */
 
+import { SPELL_SLOTS } from '../config/controls';
 import { COOLDOWN_SLOTS, SKILL_COOLDOWN, type World } from '../sim/world';
 import { secondsToTicks, TUNING } from '../content/tuning';
 import type { InputDevice } from '../input/types';
@@ -46,6 +47,11 @@ export function updateHudState(
   s.device = device;
   s.safeBottom = safeBottom;
   for (let k = 0; k < 3; k++) {
+    if (k >= SPELL_SLOTS) {
+      s.icons[k] = null;
+      s.cooldown[k] = 0;
+      continue;
+    }
     const spell = loadout.spells[k];
     s.icons[k] = art.icons[spell.id] ?? null;
     s.cooldown[k] =

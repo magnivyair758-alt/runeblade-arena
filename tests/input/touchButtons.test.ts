@@ -128,7 +128,7 @@ describe('touch spell buttons (SPEC §10.3)', () => {
 
   it('releasing over the cancel zone cancels the spell', () => {
     const b = make();
-    const s = b.spells[2];
+    const s = b.spells[1];
     b.down(5, s.x, s.y);
     b.move(5, b.cancelZone.x, b.cancelZone.y);
     expect(b.cancelHover).toBe(true);

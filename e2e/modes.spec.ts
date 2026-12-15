@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { advance, fastForward, openGame, pause, state, watchConsole } from './helpers';
+import { fastForward, openGame, pause, state, watchConsole } from './helpers';
 
 test('opens the menu at start and starts the Gauntlet from it', async ({ page }) => {
   const console = watchConsole(page);
@@ -22,18 +22,13 @@ test('opens the menu at start and starts the Gauntlet from it', async ({ page })
   expect(console.problems).toEqual([]);
 });
 
-test('a cleared Gauntlet room offers boons that can be picked by click', async ({ page }) => {
+test('a cleared Gauntlet room grants a boon and moves on by itself', async ({ page }) => {
   await openGame(page, '/?mode=gauntlet&lang=en');
   await pause(page);
   await fastForward(page, 3500);
   await page.evaluate(() => window.__runeblade?.skipRoom());
-  await fastForward(page, 2200);
-  const boons = page.getByTestId('boons');
-  await expect(boons).toBeVisible();
-  await page.getByTestId('boon-1').click();
-  await advance(page, 100);
-  await expect(boons).toBeHidden();
-  await fastForward(page, 1400);
+  await fastForward(page, 4000);
+  await expect(page.getByTestId('boons')).toBeHidden();
   expect((await state(page)).run.room).toBe(1);
 });
 

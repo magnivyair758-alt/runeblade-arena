@@ -210,23 +210,16 @@ async function boot(): Promise<void> {
     game.interpolation.capture(world.actors);
     runUi.reset();
     versusUi.reset();
-    undockLoadout();
   };
-  /** The loadout chip sits in the menu while it is open, and in the corner only in Training. */
-  const undockLoadout = (): void => {
-    loadoutButton.element.hidden = session.mode !== 'training';
-    shell.addCornerButton(loadoutButton.element);
-  };
-  const menu = new Menu(uiRoot, startMode, undockLoadout, playSound);
+  // One hero, one loadout (D-033): the loadout chip stays hidden (test hooks still use it).
+  loadoutButton.element.hidden = true;
+  const menu = new Menu(uiRoot, startMode, () => undefined, playSound);
   const openMenu = (canResume: boolean): void => {
-    loadoutButton.element.hidden = false;
-    menu.dock(loadoutButton.element);
     menu.show(canResume);
   };
   const difficultyChip = new DifficultyChip((level) => {
     session.difficulty = level;
   }, playSound);
-  menu.dock(difficultyChip.element);
   const settingsPanel = new SettingsPanel(
     uiRoot,
     loadSettings(),
@@ -244,6 +237,7 @@ async function boot(): Promise<void> {
     settingsPanel.show();
   });
   menu.dock(settingsChip);
+  settingsPanel.addControl(difficultyChip.element);
   // A Menu chip for touch and mouse (Escape does the same on a keyboard).
   const menuChip = makeChip('menu-button', 'menu.open', () => {
     playSound();
@@ -281,7 +275,6 @@ async function boot(): Promise<void> {
     }
     if (menu.isOpen) {
       menu.hide();
-      undockLoadout();
     } else openMenu(true);
   });
   window.__runebladeBack = () => {

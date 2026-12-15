@@ -333,6 +333,9 @@ try {
       await advance(page, 600);
       await page.waitForTimeout(400);
       await shot(page, `menu-${lang}`);
+      await page.click('[data-testid="settings-button"]');
+      await page.waitForTimeout(200);
+      await shot(page, `settings-${lang}`);
       await ctx.close();
     }
     // Gauntlet: the room card, the first waves, boons, then the boss.
@@ -358,9 +361,8 @@ try {
         await advance(page, room === 0 ? 2200 : 4200);
         if (room === 0) {
           await page.waitForTimeout(300);
-          await shot(page, 'gauntlet-5-boons');
+          await shot(page, 'gauntlet-5-boon-card');
         }
-        await page.click('[data-testid="boon-0"]');
         await advance(page, 1600);
       }
       await advance(page, 1500);

@@ -30,7 +30,8 @@ export const SPELLBLADE: Loadout = {
   id: 'spellblade',
   nameKey: 'loadout.spellblade',
   weapon: RUNEBLADE,
-  spells: [ICE_SHARDS, BLINK, FROST_NOVA],
+  // Frost Nova and Ice Shards come first: the two the player sees (D-033).
+  spells: [FROST_NOVA, ICE_SHARDS, BLINK],
   ultimate: BLADE_TEMPEST,
 };
 

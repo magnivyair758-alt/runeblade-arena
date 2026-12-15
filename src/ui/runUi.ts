@@ -253,6 +253,15 @@ export class RunUi {
           );
       } else if (run.phase === RunPhase.Clear) {
         this.titleCard(t('run.cleared'), '', nowMs, 1.5);
+      } else if (run.phase === RunPhase.Travel && run.picked[slot] >= 0) {
+        // Simple mode: the boon came with the cleared room; name it on a card.
+        const boon = BOONS[world.run.offers[slot * OFFER_SIZE + run.picked[slot]]];
+        this.titleCard(
+          t(`${boon.key}.name` as StringKey),
+          t(`${boon.key}.desc` as StringKey),
+          nowMs,
+          2,
+        );
       } else if (run.phase === RunPhase.Choose) {
         this.renderBoons(world, slot, device);
       } else if (run.phase === RunPhase.Victory || run.phase === RunPhase.Defeat) {

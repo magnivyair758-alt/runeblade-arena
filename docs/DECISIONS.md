@@ -258,6 +258,17 @@ Each entry: the decision, the options considered and the reason. Newest last.
   slow machine), are levelled to a loudness per stem and fold their tails so loops are seamless.
   Intensity 0-3 fades stems on bar lines; big impacts duck the music 6 dB for 300 ms.
 
+## D-033 Simpler game and screens (owner's request, 15 December 2026)
+
+- The owner asked for a much simpler game and simpler menus, keeping the menu with 3 modes.
+- One hero, one loadout (Spellblade): the loadout chip is gone. The player sees 2 spells (Frost
+  Nova, Ice Shards) plus attack, dash, guard and the ultimate; the simulation keeps 3 spell
+  slots, used by bots (`config/controls.ts` SPELL_SLOTS).
+- A cleared Gauntlet room grants a random boon at once, named on a card; no choice screen
+  (`RUN_TIMING.autoBoon`).
+- Menu: Battleground first, 3 modes in one row with one-line descriptions, a Settings button;
+  bot difficulty moved into Settings.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

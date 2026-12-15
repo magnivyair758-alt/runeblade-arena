@@ -158,22 +158,17 @@ describe('Gauntlet run (SPEC Phase 3)', () => {
     expect(a.aiPhase[boss]).toBe(2);
   });
 
-  it('the run holds still while a boon is chosen, then travels to the next room', () => {
+  it('a cleared room grants a boon at once and travels to the next room (D-033)', () => {
     const world = new World({ seed: 3, arena: TRAINING_SANCTUM });
     spawnPlayerFighter(world, 0);
     startGauntlet(world);
     const input = createInputFrame();
     world.run.phase = RunPhase.Clear;
     const phase = (): number => world.run.phase;
-    for (let t = 0; t < 200 && phase() !== RunPhase.Choose; t++) stepWorld(world, [input]);
-    expect(world.run.phase).toBe(RunPhase.Choose);
-    const tick = world.run.ticks;
-    for (let t = 0; t < 30; t++) stepWorld(world, [input]);
-    expect(world.run.ticks).toBe(tick);
-    input.buttons = 1 << 4; // Spell2: the middle card
-    stepWorld(world, [input]);
-    input.buttons = 0;
-    expect(world.run.picked[0]).toBe(1);
+    for (let t = 0; t < 200 && phase() !== RunPhase.Travel; t++) stepWorld(world, [input]);
+    expect(world.run.phase).toBe(RunPhase.Travel);
+    expect(world.run.picked[0]).toBe(0);
+    expect(world.boonStacks.reduce((a, b) => a + b, 0)).toBe(1);
     for (let t = 0; t < 120; t++) stepWorld(world, [input]);
     expect(world.run.room).toBe(1);
   });

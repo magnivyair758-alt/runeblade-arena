@@ -262,7 +262,14 @@ export function stepRun(world: World): void {
           if (world.playerActor[slot] >= 0) offerBoons(world, slot);
         }
         clearBuffers(world);
-        setPhase(world, RunPhase.Choose);
+        if (RUN_TIMING.autoBoon) {
+          for (let slot = 0; slot < world.playerActor.length; slot++) {
+            if (world.playerActor[slot] >= 0) takeBoon(world, slot, 0);
+          }
+          setPhase(world, RunPhase.Travel);
+        } else {
+          setPhase(world, RunPhase.Choose);
+        }
       }
       break;
     case RunPhase.Choose:

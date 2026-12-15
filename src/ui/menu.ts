@@ -14,8 +14,8 @@ interface Entry {
 }
 
 const ENTRIES: readonly Entry[] = [
-  { mode: 'gauntlet', title: 'menu.gauntlet', desc: 'menu.gauntletDesc' },
   { mode: 'battleground', title: 'menu.battleground', desc: 'menu.battlegroundDesc' },
+  { mode: 'gauntlet', title: 'menu.gauntlet', desc: 'menu.gauntletDesc' },
   { mode: 'training', title: 'menu.training', desc: 'menu.trainingDesc' },
 ];
 

@@ -75,6 +75,7 @@ export class SettingsPanel {
       this.labels.push({ node: name, key: label });
       const input = document.createElement('input');
       input.type = 'range';
+      input.dir = 'ltr';
       input.min = '0';
       input.max = '100';
       input.step = '5';
@@ -117,6 +118,11 @@ export class SettingsPanel {
     });
     this.render();
     this.apply(this.settings);
+  }
+
+  /** Adds a control (the bot difficulty chip) above Done. */
+  addControl(control: HTMLElement): void {
+    this.close.before(control);
   }
 
   get isOpen(): boolean {
