@@ -3,6 +3,7 @@
  * (dummies reform, barrels explode, enemies fall and may heal their killer, fighters go down).
  */
 
+import { atan2Angle } from '../../core/dmath';
 import { Mod } from '../../content/boons';
 import type { ElementId } from '../../content/elements';
 import { BULWARK, CINDERHULK, Species } from '../../content/enemies';
@@ -92,10 +93,62 @@ export function defeat(world: World, source: number, target: number, depth: numb
       }
       break;
     }
-    default:
-      // A fighter is down: it stands still until revived or the run ends.
+    default: {
+      // A fighter is down: it stands still until revived, or the round or run ends.
+      const by = slotOf(world, source);
+      if (by >= 0 && world.versus.phase !== 0) world.versus.kos[by]++;
       a.hp[target] = 0;
       a.setAction(target, Action.Idle);
       break;
+    }
   }
+}
+
+const WALL_STUN = secondsToTicks(TUNING.wall.stunS);
+
+/**
+ * Knocked into a wall or a block fast enough: a wall-bang (bonus damage, a short stun, a bounce).
+ * (nx, ny) is the wall's outward normal when known; zero means "reverse the knockback".
+ * Returns true when it banged (the knockback was turned into a bounce).
+ */
+export function wallBang(
+  world: World,
+  i: number,
+  x: number,
+  y: number,
+  nx: number,
+  ny: number,
+): boolean {
+  const a = world.actors;
+  const kind = a.kind[i];
+  if ((kind !== ActorKind.Fighter && kind !== ActorKind.Enemy) || a.hp[i] <= 0) return false;
+  if (kind === ActorKind.Enemy && a.species[i] === Species.Cinderhulk) return false;
+  const speed = Math.sqrt(a.kvx[i] * a.kvx[i] + a.kvy[i] * a.kvy[i]);
+  if (speed < TUNING.wall.minSpeed) return false;
+  const bounce = -TUNING.wall.bounce;
+  if (nx === 0 && ny === 0) {
+    a.kvx[i] *= bounce;
+    a.kvy[i] *= bounce;
+  } else if (nx !== 0) {
+    a.kvx[i] *= bounce;
+  } else {
+    a.kvy[i] *= bounce;
+  }
+  a.stunned[i] = Math.max(a.stunned[i], WALL_STUN);
+  a.hp[i] -= TUNING.wall.damage;
+  const e = world.events.push(SimEventType.WallHit, world.tick, -1);
+  e.target = i;
+  e.x = x;
+  e.y = y;
+  e.amount = speed;
+  // Debris sprays off the wall, along its normal.
+  if (nx !== 0 || ny !== 0) e.angle = atan2Angle(ny, nx);
+  const h = world.events.push(SimEventType.Hit, world.tick, -1);
+  h.target = i;
+  h.x = x;
+  h.y = y;
+  h.amount = TUNING.wall.damage;
+  h.flags = 1;
+  if (a.hp[i] <= 0) defeat(world, -1, i, 1);
+  return true;
 }

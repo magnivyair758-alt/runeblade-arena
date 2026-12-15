@@ -13,7 +13,19 @@ import { ProjectileFlag } from '../projectiles';
 import type { World } from '../world';
 import { Mod } from '../../content/boons';
 import { SpellId } from '../../content/spells';
-import { dealArea, dealHit, HIT_STOP, HitKind, makeSpec, mod, slotOf, touchFire } from './damage';
+import {
+  dealArea,
+  dealHit,
+  Guard,
+  guardState,
+  HIT_STOP,
+  HitKind,
+  makeSpec,
+  mod,
+  parry,
+  slotOf,
+  touchFire,
+} from './damage';
 import { launch } from './spells';
 
 const spec = makeSpec();
@@ -132,6 +144,18 @@ export function stepProjectiles(world: World): void {
       const dy = a.y[t] - ps.y[p];
       const d2 = isWave ? waveDistance2(world, p, a.x[t], a.y[t]) : dx * dx + dy * dy;
       if (d2 > touch * touch || !ps.markHit(p, t)) continue;
+      if (guardState(world, t, atan2Angle(ps.vy[p], ps.vx[p])) === Guard.Parry) {
+        // Parried: the shot turns around and now belongs to the parrier.
+        parry(world, t, -1);
+        ps.vx[p] = -ps.vx[p];
+        ps.vy[p] = -ps.vy[p];
+        ps.team[p] = a.team[t];
+        ps.owner[p] = t;
+        ps.hitMask.fill(0, p * 4, p * 4 + 4);
+        ps.markHit(p, t);
+        ended = true;
+        continue;
+      }
       if (ps.explodeRadius[p] > 0) {
         end(world, p);
         ended = true;

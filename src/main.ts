@@ -25,11 +25,15 @@ import { GameRenderer, type ScreenPoint } from './render/gameRenderer';
 import { createRenderApp, type RenderApp } from './render/renderApp';
 import { createViewportFit, fitView } from './render/viewport';
 import { stepWorld } from './sim/step';
-import { setLoadout, spawnArenaDummies, spawnPlayerFighter, World } from './sim/world';
+import { spawnArenaDummies, spawnPlayerFighter, World } from './sim/world';
 import { TRAINING_LOADOUTS } from './content/loadouts';
 import { createHudState, updateHudState } from './ui/hudState';
 import { LoadoutButton } from './ui/loadoutButton';
-import { detectLanguage, setLanguage } from './ui/i18n';
+import { Session } from './game/session';
+import { Menu, type ModeId } from './ui/menu';
+import { RunUi } from './ui/runUi';
+import { VersusUi } from './ui/versusUi';
+import { detectLanguage, onLanguageChange, setLanguage, t } from './ui/i18n';
 import { Shell } from './ui/shell';
 import { UpdateButton } from './ui/updateButton';
 
@@ -108,10 +112,11 @@ async function boot(): Promise<void> {
   const world = new World({ seed: SANDBOX_SEED, arena: TRAINING_SANCTUM, training: true });
   spawnPlayerFighter(world, 0);
   spawnArenaDummies(world);
+  const session = new Session(world);
   const loadoutButton = new LoadoutButton(
     TRAINING_LOADOUTS,
     (loadout) => {
-      setLoadout(world, 0, loadout);
+      session.setLoadout(loadout);
     },
     () => {
       audio.play('uiClick');
@@ -184,7 +189,74 @@ async function boot(): Promise<void> {
   window.addEventListener('focus', updateFocusHint);
   window.addEventListener('blur', updateFocusHint);
 
-  const frames = [createInputFrame()];
+  const frames = [createInputFrame(), createInputFrame(), createInputFrame(), createInputFrame()];
+  const playSound = (): void => {
+    audio.play('uiClick');
+  };
+  const startMode = (mode: ModeId): void => {
+    session.start(mode);
+    game.interpolation.capture(world.actors);
+    runUi.reset();
+    versusUi.reset();
+    undockLoadout();
+  };
+  /** The loadout chip sits in the menu while it is open, and in the corner only in Training. */
+  const undockLoadout = (): void => {
+    loadoutButton.element.hidden = session.mode !== 'training';
+    shell.addCornerButton(loadoutButton.element);
+  };
+  const menu = new Menu(uiRoot, startMode, undockLoadout, playSound);
+  const openMenu = (canResume: boolean): void => {
+    loadoutButton.element.hidden = false;
+    menu.dock(loadoutButton.element);
+    menu.show(canResume);
+  };
+  // A Menu chip for touch and mouse (Escape does the same on a keyboard).
+  const menuChip = document.createElement('button');
+  menuChip.type = 'button';
+  menuChip.className = 'chip menu-chip';
+  menuChip.dataset.uiControl = '';
+  menuChip.dataset.testid = 'menu-button';
+  const labelMenuChip = (): void => {
+    menuChip.textContent = t('menu.open');
+  };
+  labelMenuChip();
+  onLanguageChange(labelMenuChip);
+  menuChip.addEventListener('click', () => {
+    playSound();
+    openMenu(true);
+  });
+  shell.addCornerButton(menuChip);
+  const runUi = new RunUi(
+    uiRoot,
+    (bits) => {
+      input.pulse(bits);
+    },
+    () => {
+      startMode(session.mode);
+    },
+    () => {
+      openMenu(false);
+    },
+    playSound,
+  );
+  const versusUi = new VersusUi(
+    uiRoot,
+    () => {
+      startMode('battleground');
+    },
+    () => {
+      openMenu(false);
+    },
+    playSound,
+  );
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape') return;
+    if (menu.isOpen) {
+      menu.hide();
+      undockLoadout();
+    } else openMenu(true);
+  });
   const stats = new FrameStats();
   const mouse: ScreenPoint = { x: 0, y: 0 };
 
@@ -193,9 +265,12 @@ async function boot(): Promise<void> {
     maxCatchUpTicks: MAX_CATCH_UP_TICKS,
     onTick: () => {
       const start = performance.now();
+      // The menu pauses the game behind it.
+      if (menu.isOpen) return;
       game.interpolation.capture(world.actors);
       refreshAimTargets();
       input.sample(world.tick, frames[0]);
+      session.fillInputs(frames);
       stepWorld(world, frames);
       const events = world.events;
       for (let k = 0; k < events.count; k++) {
@@ -234,6 +309,8 @@ async function boot(): Promise<void> {
         hud,
         aim: input.touch.buttons,
       });
+      runUi.update(world, 0, session.mode === 'gauntlet', input.activeDevice, game.hurtFlash, now);
+      versusUi.update(world, 0, session.mode === 'battleground', now);
       render.app.render();
       const moving = frames[0].moveX !== 0 || frames[0].moveY !== 0;
       shell.notePlayerMoving(moving ? frameMs / 1000 : 0);
@@ -257,6 +334,14 @@ async function boot(): Promise<void> {
   await audioReady;
   raf.start();
   shell.setLoading(false);
+  // A link may name a mode (?mode=gauntlet); otherwise the menu opens over Training.
+  const asked = new URLSearchParams(location.search).get('mode');
+  if (asked === 'training' || asked === 'gauntlet' || asked === 'battleground') {
+    startMode(asked);
+  } else {
+    startMode('training');
+    openMenu(false);
+  }
   updateFocusHint();
 
   if (__DEBUG__) {
@@ -275,6 +360,7 @@ async function boot(): Promise<void> {
       shell,
       audio,
       loadoutButton,
+      startMode,
     });
   }
   document.documentElement.dataset.ready = 'true';

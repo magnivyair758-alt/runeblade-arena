@@ -4,7 +4,7 @@
  * and keeps the view fixed at 1920x1080 world units.
  */
 
-import { Sprite, type Texture } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import { TEAM_STYLES } from '../config/colors';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../config/constants';
 import type { QualityTier } from '../config/quality';
@@ -14,17 +14,19 @@ import { TUNING } from '../content/tuning';
 import { angleToRadians } from '../core/dmath';
 import type { TouchJoystick } from '../input/touchJoystick';
 import type { InputDevice } from '../input/types';
-import { ActorKind } from '../sim/actors';
 import { EventFlag, SimEventType, type SimEvent } from '../sim/events';
 import type { World } from '../sim/world';
-import { AmbientMotes } from './ambient';
 import { bakeDummy } from './bake/dummy';
-import { bakeArenaFloor } from './bake/floor';
+import { bakeEnemyArt, type EnemyArt } from './bake/enemies';
+import { ActorViews } from './actorViews';
+import { ArenaBackdrop } from './arenaBackdrop';
+import { arenaFeedback } from './arenaFeedback';
+import { HazardView } from './hazardView';
 import { bakeFx, type FxAtlas } from './bake/fx';
 import { bakeSpellArt, type SpellArt } from './bake/spellArt';
 import { bakeSprites, type SpriteAtlas } from './bake/sprites';
 import { Camera } from './camera';
-import { DummyView } from './dummyView';
+import { FighterBars } from './fighterBars';
 import { FighterView, type FighterPose } from './fighterView';
 import { ScreenFrame } from './frame';
 import { DamageNumbers } from './fx/damageNumbers';
@@ -80,19 +82,24 @@ export class GameRenderer {
   /** Interpolated feet of each fighter this frame (reused objects) and whether it is present. */
   private readonly fighterFeet: { x: number; y: number }[];
   private readonly feetShown: boolean[];
+  private readonly bars: FighterBars;
   /** Player slot whose fighter the camera follows. */
   localSlot = 0;
   /** Called when a fighter's foot lands, with its screen x in CSS px (footstep sounds). */
   onFootstep: ((screenX: number) => void) | null = null;
   private readonly render: RenderApp;
   private readonly world: World;
-  private readonly floorSprites: Sprite[] = [];
-  private readonly sigil: Sprite;
   private readonly fighters: (FighterView | null)[];
-  private readonly dummies: (DummyView | null)[];
+  private readonly actorViews: ActorViews;
+  private readonly backdrop: ArenaBackdrop;
+  readonly hazards: HazardView;
+  readonly enemyArt: EnemyArt;
+  private timeS = 0;
+  private dtS = 0;
+  /** Red edge flash when the local fighter is hurt, 0..1. */
+  hurtFlash = 0;
   private readonly dummyTexture: Texture;
   private readonly numbers: DamageNumbers;
-  private readonly motes: AmbientMotes;
   private readonly frame: ScreenFrame;
   private readonly touchHud: TouchHud;
   private cameraPlaced = false;
@@ -127,30 +134,10 @@ export class GameRenderer {
     this.fx = bakeFx();
     this.dummyTexture = bakeDummy();
 
-    const floor = bakeArenaFloor(arena, floorResolution);
-    for (const chunk of floor.chunks) {
-      const sprite = new Sprite(chunk.texture);
-      sprite.position.set(chunk.x, chunk.y);
-      layers.floor.addChild(sprite);
-      this.floorSprites.push(sprite);
-    }
-    this.sigil = new Sprite({ texture: floor.sigilGlow, anchor: 0.5, tint: arena.palette.rune });
-    this.sigil.blendMode = 'add';
-    this.sigil.position.set(arena.width / 2, arena.height / 2);
-    layers.groundGlow.addChildAt(this.sigil, 0);
-
     this.fighters = Array.from({ length: world.playerActor.length }, () => null);
-    this.dummies = Array.from({ length: world.actors.capacity }, () => null);
-    this.motes = new AmbientMotes(
-      layers.fxAdd,
-      this.atlas.softDot,
-      arena.palette.mote,
-      { x: 0, y: 0, width: arena.width, height: arena.height },
-      48,
-      arena.artSeed ^ 0x707e,
-    );
     this.effects = new FxDirector(layers, this.fx, this.atlas.softDot, tier, this.shake);
     this.numbers = new DamageNumbers(layers.worldUi, this.fx.digits);
+    this.bars = new FighterBars(layers.worldUi, world.playerActor.length);
     this.frame = new ScreenFrame(layers.screen, this.atlas.vignette);
     this.touchHud = new TouchHud(this.atlas, this.fx, layers.hud);
     this.interpolation = new InterpolationBuffer(world.actors.capacity);
@@ -169,6 +156,24 @@ export class GameRenderer {
     this.shownWeapon = Array.from({ length: world.playerActor.length }, () => '');
     this.fighterFeet = Array.from({ length: world.playerActor.length }, () => ({ x: 0, y: 0 }));
     this.feetShown = Array.from({ length: world.playerActor.length }, () => false);
+    this.enemyArt = bakeEnemyArt();
+    this.backdrop = new ArenaBackdrop(
+      layers,
+      floorResolution,
+      this.atlas.softDot,
+      this.enemyArt,
+      this.spells.ambient,
+    );
+    this.backdrop.sync(arena);
+    this.actorViews = new ActorViews(
+      world.actors.capacity,
+      layers,
+      this.dummyTexture,
+      this.atlas.shadow,
+      this.spellArt.iceShell,
+      this.enemyArt,
+    );
+    this.hazards = new HazardView(world.zones.capacity, layers, this.enemyArt);
   }
 
   /** Live particles across all effect systems (debug overlay, tests). */
@@ -219,7 +224,8 @@ export class GameRenderer {
         }
         const tint = SpellPresenter.numberTint(e.element, heavy);
         this.numbers.show(e.target, e.amount, a.x[e.target], a.y[e.target] - 96, heavy, tint);
-        this.dummies[e.target]?.hit(angleToRadians(e.angle), heavy || !physical);
+        this.actorViews.hit(e.target, angleToRadians(e.angle), heavy || !physical);
+        if (this.world.playerActor[this.localSlot] === e.target) this.hurt(e.amount);
         this.spells.handleEvent(e);
         break;
       }
@@ -230,24 +236,33 @@ export class GameRenderer {
         this.effects.dash(e.x, e.y, angleToRadians(e.angle));
         break;
       default:
-        this.spells.handleEvent(e);
+        if (!arenaFeedback(this, e)) this.spells.handleEvent(e);
         break;
     }
+  }
+
+  /** The local fighter took damage: shake and a red edge flash (the HUD reads hurtFlash). */
+  private hurt(amount: number): void {
+    this.shake.add(Math.min(0.5, 0.15 + amount / 60));
+    this.hurtFlash = 1;
   }
 
   /** Updates every display object for this frame; the caller then renders the stage. */
   draw(ctx: FrameContext): void {
     const dtS = Math.min(0.1, ctx.frameMs / 1000);
     const timeS = ctx.nowMs / 1000;
+    this.timeS = timeS;
+    this.dtS = dtS;
     this.drawFighters(ctx, timeS, dtS);
-    this.drawDummies(ctx.alpha, timeS, dtS);
+    this.bars.update(this.world, this.localSlot, this.fighterFeet, this.feetShown, dtS);
+    this.actorViews.update(this.world, this.interpolation, this.spells, ctx.alpha, timeS, dtS);
+    this.backdrop.sync(this.world.arena);
     if (this.fighters[this.localSlot]) this.updateCamera(ctx, dtS);
     this.shake.update(dtS);
     this.applyCamera();
 
-    this.sigil.alpha = 0.62 + 0.14 * Math.sin(timeS * 1.3);
-    this.motes.update(timeS, dtS);
     this.effects.update(dtS);
+    this.hazards.update(this.world, ctx.alpha, timeS, dtS);
     this.spells.draw(
       ctx.alpha,
       timeS,
@@ -257,6 +272,7 @@ export class GameRenderer {
       ctx.device === 'touch' ? ctx.aim : null,
     );
     this.numbers.update(dtS);
+    this.hurtFlash = Math.max(0, this.hurtFlash - dtS * 2.5);
     this.spellHud.update(ctx.hud, this.fit.screenW, this.fit.screenH, dtS);
     this.touchHud.update(
       ctx.joystick,
@@ -327,6 +343,7 @@ export class GameRenderer {
       const y = this.interpolation.y(a, i, ctx.alpha);
       fillPose(this.world, slot, i, x, y, timeS, dtS, ctx.alpha, this.pose, this.swingTiming);
       view.update(this.pose);
+      view.setDowned(a.hp[i] <= 0);
       this.fighterFeet[slot].x = x;
       this.fighterFeet[slot].y = y;
       this.feetShown[slot] = true;
@@ -343,33 +360,6 @@ export class GameRenderer {
     }
   }
 
-  private drawDummies(alpha: number, timeS: number, dtS: number): void {
-    const a = this.world.actors;
-    for (let i = 0; i < a.highWater; i++) {
-      let view = this.dummies[i];
-      if (a.alive[i] !== 1 || a.kind[i] !== ActorKind.Dummy) {
-        if (view) {
-          view.destroy();
-          this.dummies[i] = null;
-        }
-        continue;
-      }
-      if (!view) {
-        view = new DummyView(
-          this.dummyTexture,
-          this.atlas.shadow,
-          this.render.layers,
-          this.spellArt.iceShell,
-        );
-        this.dummies[i] = view;
-      }
-      const x = this.interpolation.x(a, i, alpha);
-      const y = this.interpolation.y(a, i, alpha);
-      this.spells.dressDummy(view, a, i, x, y, this.world.hitStop > 0, timeS, dtS);
-      view.update(x, y, dtS);
-    }
-  }
-
   private updateCamera(ctx: FrameContext, dtS: number): void {
     const a = this.world.actors;
     const i = this.world.playerActor[this.localSlot];
@@ -381,8 +371,14 @@ export class GameRenderer {
     }
     const cam = TUNING.camera;
     const lead = Math.min(cam.lookAheadMax, distance * cam.lookAhead);
-    const tx = this.localGround.x + Math.cos(aim) * lead;
-    const ty = this.localGround.y + Math.sin(aim) * lead;
+    let tx = this.localGround.x + Math.cos(aim) * lead;
+    let ty = this.localGround.y + Math.sin(aim) * lead;
+    // A boss pulls the camera a third of the way toward it, so both stay in view.
+    const boss = this.world.run.boss;
+    if (boss >= 0 && a.alive[boss] === 1) {
+      tx += (a.x[boss] - tx) * cam.bossPull;
+      ty += (a.y[boss] - ty) * cam.bossPull;
+    }
     if (!this.cameraPlaced) {
       this.camera.snap(tx, ty);
       this.cameraPlaced = true;
@@ -401,10 +397,14 @@ export class GameRenderer {
     world.rotation = this.shake.roll;
     const left = this.camera.x - VIEW_WIDTH / 2 - 64;
     const top = this.camera.y - VIEW_HEIGHT / 2 - 64;
-    const w = VIEW_WIDTH + 128;
-    const h = VIEW_HEIGHT + 128;
-    for (const s of this.floorSprites) {
-      s.visible = s.x < left + w && s.x + s.width > left && s.y < top + h && s.y + s.height > top;
-    }
+    this.backdrop.update(
+      this.timeS,
+      this.dtS,
+      this.world.hitStop > 0,
+      left,
+      top,
+      VIEW_WIDTH + 128,
+      VIEW_HEIGHT + 128,
+    );
   }
 }

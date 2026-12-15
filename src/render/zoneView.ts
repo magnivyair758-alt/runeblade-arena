@@ -34,7 +34,13 @@ export class ZoneView {
     for (let z = 0; z < this.sprites.length; z++) {
       let s = this.sprites[z];
       const alive = z < zs.highWater && zs.alive[z] === 1;
-      if (!alive || zs.kind[z] === ZoneKind.Steam) {
+      // Lava, marks, rings and frost belong to HazardView.
+      const kind = zs.kind[z];
+      if (alive && kind !== ZoneKind.Oil && kind !== ZoneKind.Grass && kind !== ZoneKind.Steam) {
+        if (s) s.visible = false;
+        continue;
+      }
+      if (!alive || kind === ZoneKind.Steam) {
         if (s) s.visible = false;
         if (alive && !frozen) this.ambient.steam(zs.x[z], zs.y[z], zs.radius[z], dt);
         continue;
@@ -49,8 +55,16 @@ export class ZoneView {
         this.shown[z] = 1;
       }
       s.visible = true;
+      // Zone slots are reused: an oil slot may come back as grass, somewhere else.
+      const oil = kind === ZoneKind.Oil;
+      const texture = oil ? this.art.oil : this.art.grass;
+      if (s.texture !== texture || s.x !== zs.x[z] || s.y !== zs.y[z]) {
+        s.texture = texture;
+        s.scale.set((zs.radius[z] * 2.15) / (oil ? 200 : 160));
+        s.position.set(zs.x[z], zs.y[z]);
+      }
       const state = zs.state[z];
-      if (zs.kind[z] === ZoneKind.Oil) {
+      if (oil) {
         // Used-up oil fades away and seeps back when it regrows.
         const target = state === ZoneState.Ready ? 1 : 0;
         this.shown[z] += (target - this.shown[z]) * Math.min(1, dt * (target ? 1.5 : 6));

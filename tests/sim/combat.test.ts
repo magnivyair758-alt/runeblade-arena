@@ -11,7 +11,7 @@ import { stepWorld } from '../../src/sim/step';
 import { DASH_TICKS } from '../../src/sim/systems/actions';
 import { spawnDummy, spawnPlayerFighter, World } from '../../src/sim/world';
 
-const [HIT1, HIT2, HIT3] = RUNEBLADE.combo;
+const [HIT1] = RUNEBLADE.combo;
 
 /** Fighter at (1000, 720) aiming right, dummy 70 units to its right. */
 function setup(dummyDistance = 70) {
@@ -80,17 +80,18 @@ describe('Runeblade combo (SPEC §5.1)', () => {
     expect(a.hp[d]).toBe(TUNING.dummy.hp - HIT1.damage);
   });
 
-  it('chains 14 / 14 / 24 with buffered presses and ends with a heavy finisher', () => {
+  it('chains a 4-hit combo with buffered presses and ends with a heavy launcher', () => {
     const { a, d, step, press, events } = setup();
-    for (let n = 0; n < 3; n++) {
+    for (let n = 0; n < 4; n++) {
       press(Button.Attack);
       step(HIT1.startup + HIT1.active + 2);
     }
     step(40);
     const landed = hits(events);
-    expect(landed.map((e) => e.amount)).toEqual([HIT1.damage, HIT2.damage, HIT3.damage]);
-    expect(landed[2].flags & EventFlag.Heavy).toBeTruthy();
-    expect(a.hp[d]).toBe(TUNING.dummy.hp - 52);
+    const combo = RUNEBLADE.combo.map((c) => c.damage);
+    expect(landed.map((e) => e.amount)).toEqual(combo);
+    expect(landed[3].flags & EventFlag.Heavy).toBeTruthy();
+    expect(a.hp[d]).toBe(TUNING.dummy.hp - combo.reduce((x, y) => x + y, 0));
   });
 
   it('keeps a press made up to 120 ms early', () => {
@@ -178,7 +179,7 @@ describe('hit-stop and poise', () => {
     step(20);
     // Light knockback (140 units/s decaying at 1,800) nudges a planted dummy about 2 units.
     expect(a.x[d]).toBeGreaterThan(x0 + 1);
-    for (let n = 0; n < 2; n++) {
+    for (let n = 0; n < 3; n++) {
       press(Button.Attack);
       step(HIT1.startup + HIT1.active + 2);
     }
@@ -191,7 +192,7 @@ describe('hit-stop and poise', () => {
   it('breaks poise only with a heavy hit, then regenerates it', () => {
     const { world, a, d, step, press, events } = setup();
     for (let round = 0; round < 2; round++) {
-      for (let n = 0; n < 3; n++) {
+      for (let n = 0; n < 4; n++) {
         press(Button.Attack);
         step(HIT1.startup + HIT1.active + 2);
       }

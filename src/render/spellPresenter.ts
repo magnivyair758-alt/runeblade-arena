@@ -16,7 +16,10 @@ import type { World } from '../sim/world';
 import { t } from '../ui/i18n';
 import type { FxAtlas } from './bake/fx';
 import type { SpellArt } from './bake/spellArt';
-import type { DummyView } from './dummyView';
+/** Anything that can show statuses: dummies and enemies. */
+export interface Dressable {
+  setStatus(tint: number, glowColor: number, glowAlpha: number, frozen: boolean): void;
+}
 import { ReactionPopups } from './fx/popups';
 import { AmbientFx } from './fx/spellAmbient';
 import { SpellFx } from './fx/spellEffects';
@@ -142,7 +145,7 @@ export class SpellPresenter {
 
   /** Status look of a dummy: tint, glow and ice shell, plus status particles. */
   dressDummy(
-    view: DummyView,
+    view: Dressable,
     a: ActorStore,
     i: number,
     x: number,

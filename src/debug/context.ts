@@ -31,4 +31,6 @@ export interface DebugContext {
   readonly shell: Shell;
   readonly audio: AudioEngine;
   readonly loadoutButton: LoadoutButton;
+  /** Starts a mode as the menu does. */
+  readonly startMode: (mode: 'training' | 'gauntlet' | 'battleground') => void;
 }

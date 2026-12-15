@@ -274,6 +274,17 @@ export const FORGE_HEART: ArenaDef = {
   ],
 };
 
+/** The Battleground: the ring of pillars, fighters starting in the four corners. */
+export const FORGE_PIT: ArenaDef = {
+  ...FORGE_RING,
+  spawns: [
+    { x: 480, y: 330 },
+    { x: 1920, y: 1110 },
+    { x: 1920, y: 330 },
+    { x: 480, y: 1110 },
+  ],
+};
+
 /** The rooms of an Ember Forge run: three fights, then the boss. */
 export const EMBER_FORGE_ROOMS: readonly ArenaDef[] = [
   FORGE_HALL,

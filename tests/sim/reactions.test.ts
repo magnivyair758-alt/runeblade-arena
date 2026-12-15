@@ -254,14 +254,14 @@ describe('every reaction can be triggered in Training (SPEC Phase 2)', () => {
     expect(reactions(r)).toContain(Reaction.Steam);
   });
 
-  it('Shatter: Frost Nova and a shard freeze, the third sword hit shatters (Spellblade)', () => {
+  it('Shatter: Frost Nova and a shard freeze, the combo launcher shatters (Spellblade)', () => {
     const r = rig({ arena: sanctum, arenaDummies: true, loadout: SPELLBLADE, at: [1440, 720] });
     tap(r, Button.Spell3, 1500, 720);
     run(r, 9);
     tap(r, Button.Spell1, 1500, 720);
     run(r, 10);
     expect(r.world.actors.frozen[1]).toBeGreaterThan(0);
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 4; k++) {
       tap(r, Button.Attack, r.world.actors.x[1], r.world.actors.y[1]);
       run(r, 21);
     }

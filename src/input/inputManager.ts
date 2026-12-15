@@ -94,6 +94,14 @@ export class InputManager {
     return () => this.listeners.delete(listener);
   }
 
+  /** Buttons to press for exactly one sampled frame (menus picking a boon, say). */
+  private pulseBits = 0;
+
+  /** Presses `bits` for the next sampled frame only. */
+  pulse(bits: number): void {
+    this.pulseBits |= bits;
+  }
+
   /** Builds this tick's InputFrame. */
   sample(tick: number, out: InputFrame): InputFrame {
     if (this.override) {
@@ -126,7 +134,12 @@ export class InputManager {
     out.moveX = quantizeAxis(mx);
     out.moveY = quantizeAxis(my);
     out.buttons =
-      this.kb.buttons | this.pad.buttons | this.finger.buttons | this.mouse.buttonBits();
+      this.kb.buttons |
+      this.pad.buttons |
+      this.finger.buttons |
+      this.mouse.buttonBits() |
+      this.pulseBits;
+    this.pulseBits = 0;
     out.aim = this.resolveAim(mx, my, out.buttons);
     this.lastAim = out.aim;
     return out;

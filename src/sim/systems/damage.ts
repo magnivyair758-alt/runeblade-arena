@@ -82,6 +82,40 @@ let chainStamp = 0;
 const HURT_TICKS = secondsToTicks(HURT_INVULNERABLE_S);
 const GUARD_HALF = degreesToAngle(BULWARK.guardDeg);
 
+const FLINCH_TICKS = secondsToTicks(TUNING.flinchS);
+const PARRY_TICKS = secondsToTicks(TUNING.guard.parryS);
+const PARRY_STAGGER = secondsToTicks(TUNING.guard.parryStaggerS);
+const COVER = degreesToAngle(TUNING.guard.coverDeg);
+
+export const Guard = { None: 0, Block: 1, Parry: 2 } as const;
+
+/** Whether a hit travelling along `dir` meets actor i's guard, and whether it is a parry. */
+export function guardState(world: World, i: number, dir: number): number {
+  const a = world.actors;
+  if (a.kind[i] !== ActorKind.Fighter || a.action[i] !== Action.Guard) return Guard.None;
+  const off = Math.abs(((((dir + 32768 - a.aim[i]) & 0xffff) + 32768) & 0xffff) - 32768);
+  if (off > COVER) return Guard.None;
+  return a.actionTick[i] <= PARRY_TICKS ? Guard.Parry : Guard.Block;
+}
+
+/** A parry: the blow is gone and the attacker reels (SPEC §5.1 Parry). */
+export function parry(world: World, i: number, attacker: number): void {
+  const a = world.actors;
+  const e = world.events.push(SimEventType.Parried, world.tick, i);
+  e.target = attacker;
+  e.x = a.x[i];
+  e.y = a.y[i];
+  world.hitStop = Math.max(world.hitStop, HIT_STOP.heavy);
+  if (attacker < 0 || a.alive[attacker] !== 1) return;
+  if (a.kind[attacker] === ActorKind.Fighter) {
+    a.setAction(attacker, Action.Stagger);
+    a.comboStep[attacker] = NO_COMBO;
+    a.stunned[attacker] = Math.max(a.stunned[attacker], PARRY_STAGGER);
+  } else if (a.kind[attacker] === ActorKind.Enemy) {
+    staggerEnemy(world, attacker);
+  }
+}
+
 /** A boon modifier of a player slot (0 for none or for non-players). */
 export function mod(world: World, slot: number, m: number): number {
   return slot < 0 ? 0 : world.mods[slot * MOD_COUNT + m];
@@ -152,6 +186,11 @@ export function dealHit(
 ): void {
   const a = world.actors;
   if (a.alive[target] !== 1 || a.invulnerable[target] > 0 || a.hp[target] <= 0) return;
+  const guard = guardState(world, target, dir);
+  if (guard === Guard.Parry) {
+    parry(world, target, source);
+    return;
+  }
   const rule = findReaction(a, target, spec.element, spec.heavy);
   const reaction = rule ? rule.id : 0;
   if (rule) consumeStatuses(a, target, rule.id);
@@ -159,6 +198,15 @@ export function dealHit(
   let damage = spec.damage * (rule ? rule.multiplier : 1);
   let flags = spec.flags | (spec.heavy ? EventFlag.Heavy : 0);
   let knockback = spec.knockback;
+  if (guard === Guard.Block) {
+    damage *= TUNING.guard.blockScale;
+    knockback *= 0.3;
+    flags |= EventFlag.Shielded;
+    const b = world.events.push(SimEventType.Blocked, world.tick, target);
+    b.target = source;
+    b.x = a.x[target];
+    b.y = a.y[target];
+  }
   const by = slotOf(world, source);
   if (by >= 0) {
     if (spec.kind === HitKind.Weapon) damage *= 1 + mod(world, by, Mod.WeaponDamage);
@@ -232,6 +280,10 @@ export function dealHit(
   // A struck fighter gets a moment untouchable, so a pack cannot lock it down.
   if (hurt >= 0 && by < 0) a.invulnerable[target] = Math.max(a.invulnerable[target], HURT_TICKS);
 
+  // Light hits make a fighter reel for a moment, so combos connect (blocked hits do not).
+  if (hurt >= 0 && !spec.heavy && guard === Guard.None && damage > 0) {
+    a.stunned[target] = Math.max(a.stunned[target], FLINCH_TICKS);
+  }
   const killed = a.hp[target] <= 0;
   if (killed) flags |= EventFlag.Kill;
 

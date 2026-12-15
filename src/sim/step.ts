@@ -8,6 +8,7 @@ import { TICK_S, TUNING } from '../content/tuning';
 import { stepActions } from './systems/actions';
 import { stepAI } from './systems/ai';
 import { stepRun } from './systems/run';
+import { stepVersus } from './systems/versus';
 import { stepHits } from './systems/hits';
 import { holdBuffers, readIntents } from './systems/intent';
 import { stepMovement } from './systems/movement';
@@ -27,9 +28,10 @@ const TRAINING_FILL = TUNING.ultimate.trainingFillPerS * TICK_S;
 export function stepWorld(world: World, inputs: readonly (InputFrame | undefined)[]): void {
   world.events.clear();
   readIntents(world, inputs);
-  if (world.run.holding()) {
-    // Boon choice, travel and end screens: only the run moves.
+  if (world.run.holding() || world.versus.holding()) {
+    // Boon choice, travel, round intros and end screens: only the run or match moves.
     stepRun(world);
+    stepVersus(world);
     world.tick++;
     return;
   }
@@ -53,6 +55,7 @@ export function stepWorld(world: World, inputs: readonly (InputFrame | undefined
   stepStatuses(world);
   stepUpkeep(world);
   stepRun(world);
+  stepVersus(world);
   if (world.training) {
     const a = world.actors;
     for (let slot = 0; slot < world.ultimate.length; slot++) {

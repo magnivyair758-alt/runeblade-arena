@@ -243,7 +243,13 @@ export function stepRun(world: World): void {
   switch (run.phase) {
     case RunPhase.Intro:
       if (run.timer >= (plan.boss ? TICKS.bossIntro : TICKS.intro)) {
-        if (plan.boss) run.boss = spawnEnemy(world, Species.Cinderhulk, world.arena.width / 2, 400);
+        if (plan.boss)
+          run.boss = spawnEnemy(
+            world,
+            Species.Cinderhulk,
+            world.arena.width / 2,
+            world.arena.height * 0.38,
+          );
         setPhase(world, RunPhase.Fight);
       }
       break;

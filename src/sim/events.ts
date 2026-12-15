@@ -53,6 +53,14 @@ export const SimEventType = {
   Wave: 23,
   /** Run: a boon was taken (actor = slot, amount = boon id). */
   BoonTaken: 24,
+  /** A hit was blocked by a guard (actor = guard, target = attacker). */
+  Blocked: 25,
+  /** A parry (actor = parrier, target = attacker or projectile owner). */
+  Parried: 26,
+  /** Knocked into a wall (target, x/y = impact point, amount = speed). */
+  WallHit: 27,
+  /** Battleground: phase changed (amount = phase, x = round). */
+  VersusPhase: 28,
 } as const;
 
 /** Status ids for Status events and presentation. */

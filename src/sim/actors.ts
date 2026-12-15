@@ -26,6 +26,8 @@ export const Action = {
   Stagger: 3,
   /** Casting a spell, weapon skill or ultimate (castSpell holds which). */
   Cast: 4,
+  /** Holding a guard (Runeblade skill); the first ticks parry. */
+  Guard: 5,
 } as const;
 
 export type ActionId = (typeof Action)[keyof typeof Action];

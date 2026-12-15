@@ -9,6 +9,10 @@ export const HAPTIC = {
   shatter: [20, 40, 20],
   explosion: [25],
   reaction: [12, 30, 18],
+  parry: [10, 25, 35],
+  wallHit: [40],
+  bossSlam: [60, 40, 30],
+  defeat: [80, 60, 120],
 } as const;
 
 export class Haptics {

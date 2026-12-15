@@ -229,6 +229,21 @@ export class FighterView {
   }
 
   /** Removes every display object of this fighter. */
+  /**
+   * Knocked out (Battleground): the light goes out of the orb and the blade sheathes; called
+   * after update so it overrides the frame's glow.
+   */
+  setDowned(downed: boolean): void {
+    const k = downed ? 0.3 : 1;
+    this.body.alpha = k;
+    this.ringHolder.alpha = downed ? 0.15 : 1;
+    this.blade.visible = !downed;
+    if (downed) {
+      this.halo.alpha = 0;
+      this.lightPool.alpha = 0.05;
+    }
+  }
+
   destroy(): void {
     for (const a of this.trail) this.trailPool.release(a);
     this.trail.length = 0;

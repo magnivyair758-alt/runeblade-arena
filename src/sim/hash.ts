@@ -39,6 +39,7 @@ export function hashWorld(world: World): number {
   for (const view of world.projectiles.byteViews()) h = hashBytes(h, view);
   for (const view of world.zones.byteViews()) h = hashBytes(h, view);
   for (const view of world.run.byteViews()) h = hashBytes(h, view);
+  for (const view of world.versus.byteViews()) h = hashBytes(h, view);
   for (const slots of [
     world.playerActor,
     world.prevButtons,

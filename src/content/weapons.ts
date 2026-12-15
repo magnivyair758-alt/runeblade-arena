@@ -62,13 +62,16 @@ export interface WeaponDef {
   readonly skill: SpellDef | null;
   /** Holding Attack keeps attacking (staff, bow). */
   readonly autoRepeat: boolean;
+  /** Holding Skill guards; the first moment of a guard parries (Runeblade). */
+  readonly guard?: boolean;
 }
 
 export const RUNEBLADE: WeaponDef = {
   id: 'runeblade',
   nameKey: 'weapon.runeblade',
-  // Parry arrives with the projectile-heavy enemies of Phase 3.
+  // Its skill is Guard: hold to block from the front; guard just in time to parry.
   skill: null,
+  guard: true,
   autoRepeat: false,
   combo: [
     {
@@ -107,13 +110,30 @@ export const RUNEBLADE: WeaponDef = {
     },
     {
       id: 3,
+      startup: 5,
+      active: 4,
+      recovery: 13,
+      shape: { kind: 'arc', radius: 100, halfAngleDeg: 60 },
+      element: Element.Physical,
+      damage: 15,
+      knockback: 160,
+      poiseDamage: 9,
+      hitStop: 'light',
+      heavy: false,
+      lunge: 230,
+      moveScale: 0.3,
+      sfx: 'swing',
+      impactSfx: 'hit',
+    },
+    {
+      id: 4,
       startup: 9,
       active: 5,
       recovery: 22,
       shape: { kind: 'arc', radius: 108, halfAngleDeg: 60 },
       element: Element.Physical,
       damage: 24,
-      knockback: 420,
+      knockback: 720,
       poiseDamage: 18,
       hitStop: 'heavy',
       heavy: true,

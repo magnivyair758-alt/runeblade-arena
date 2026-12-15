@@ -67,7 +67,7 @@ Repo and tooling, docs, fixed-step loop, PixiJS boot, input to InputFrame, debug
 Pages deploy. Done when a glowing placeholder fighter moves with keyboard, gamepad and touch
 joystick at 60 FPS, `npm run check` passes and the deployed page loads.
 
-### Phase 1: One perfect hit
+### Phase 1: One perfect hit (done)
 
 - Attack data model (startup/active/recovery, hitbox shapes, damage, knockback, poise, hit-stop,
   status, VFX and SFX ids); Runeblade 3-hit combo; dash with i-frames; cancels; 120 ms buffer.
@@ -78,14 +78,14 @@ joystick at 60 FPS, `npm run check` passes and the deployed page loads.
 - Touch Attack and Dash buttons with smart auto-aim.
 - Done when hitting the dummy feels punchy within 10 seconds and screenshots pass review.
 
-### Phase 2: Spells and reactions
+### Phase 2: Spells and reactions (done)
 
 Projectile system, 8 statuses, 8 reactions, Arcane Staff, Fireball, Ice Shards, Frost Nova, Chain
 Lightning, Blink, Tidal Wave, Blade Tempest; spell buttons with drag-aim and cancel zone; lightning,
 frost and water VFX; reaction popups and stings. Done when every reaction can be triggered in
 Training and has a table-driven test.
 
-### Phase 3: Enemies and the first biome
+### Phase 3: Enemies and the first biome (done, with the Battleground)
 
 Husk, Slinger, Bulwark, Hexer, Sparkling; state machines, steering, A* and flow field, attack
 tokens; wave director and rooms; 36-boon data with the first set wired; Ember Forge arena with

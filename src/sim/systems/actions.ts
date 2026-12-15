@@ -6,7 +6,7 @@
  */
 
 import { atan2Angle, cos16, sin16 } from '../../core/dmath';
-import { AXIS_MAX, type InputFrame } from '../../core/inputFrame';
+import { AXIS_MAX, Button, type InputFrame } from '../../core/inputFrame';
 import { SPELLS, type SpellDef } from '../../content/spells';
 import { STATUS } from '../../content/statuses';
 import { secondsToTicks, TUNING } from '../../content/tuning';
@@ -269,7 +269,21 @@ export function stepActions(world: World, inputs: readonly (InputFrame | undefin
       case Action.Cast:
         castFrame(world, slot, i, input, t);
         break;
+      case Action.Guard: {
+        // Held guard: let go to drop it; a dash still gets out at once.
+        const held = input !== undefined && (input.buttons & Button.Skill) !== 0;
+        if (!held) endAction(a, i);
+        else if (world.buffered[slot] === Buffered.Dash)
+          tryBuffered(world, slot, i, input, From.Free);
+        break;
+      }
       default:
+        if (world.playerWeapon[slot].guard && input && (input.buttons & Button.Skill) !== 0) {
+          a.setAction(i, Action.Guard);
+          a.comboStep[i] = NO_COMBO;
+          if (world.buffered[slot] === Buffered.Skill) world.buffered[slot] = Buffered.None;
+          break;
+        }
         tryBuffered(world, slot, i, input, From.Free);
         break;
     }

@@ -99,6 +99,27 @@ export interface Tuning {
     /** Share of move speed kept while casting. */
     readonly moveScale: number;
   };
+  /** Runeblade Guard: block from the front; the first moment is a parry. */
+  readonly guard: {
+    readonly moveScale: number;
+    readonly parryS: number;
+    /** Share of damage that gets through a block. */
+    readonly blockScale: number;
+    /** Half-angle covered in front, degrees. */
+    readonly coverDeg: number;
+    /** How long a parried attacker reels. */
+    readonly parryStaggerS: number;
+  };
+  /** Fighters struck by a light hit reel this long, so combos connect (SPEC §4.4 feel). */
+  readonly flinchS: number;
+  /** Knocked into a wall at speed: a wall-bang. */
+  readonly wall: {
+    readonly minSpeed: number;
+    readonly damage: number;
+    readonly stunS: number;
+    /** Share of the speed kept on the bounce. */
+    readonly bounce: number;
+  };
   readonly aimAssist: {
     readonly gamepadConeDeg: number;
     readonly touchSmartConeDeg: number;
@@ -113,6 +134,8 @@ export interface Tuning {
     readonly followOmega: number;
     /** World units the look-ahead reaches at most. */
     readonly lookAheadMax: number;
+    /** Share of the way the camera leans toward a living boss. */
+    readonly bossPull: number;
   };
   readonly coopRevive: { readonly holdS: number; readonly dropOutS: number };
   readonly versusRound: { readonly durationS: number };
@@ -135,9 +158,12 @@ export const TUNING: Tuning = {
   ultimate: { max: 100, perDamageDealt: 1 / 10, perDamageTaken: 1 / 12, trainingFillPerS: 25 },
   training: { propRegrowS: 8 },
   cast: { moveScale: 0.35 },
+  guard: { moveScale: 0.35, parryS: 0.18, blockScale: 0.2, coverDeg: 80, parryStaggerS: 0.9 },
+  flinchS: 0.22,
+  wall: { minSpeed: 520, damage: 6, stunS: 0.35, bounce: 0.35 },
   aimAssist: { gamepadConeDeg: 12, touchSmartConeDeg: 70, rangeUnits: 460 },
   dummy: { radius: 28, hp: 400, poise: 30, resetS: 2, homeSpeed: 90, knockbackScale: 0.6 },
-  camera: { lookAhead: 0.12, followOmega: 9, lookAheadMax: 160 },
+  camera: { lookAhead: 0.12, followOmega: 9, lookAheadMax: 160, bossPull: 0.33 },
   coopRevive: { holdS: 2, dropOutS: 15 },
   versusRound: { durationS: 90 },
   net: { snapshotHz: 30, interpolationMs: 100 },

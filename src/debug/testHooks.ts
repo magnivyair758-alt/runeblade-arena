@@ -3,6 +3,7 @@
  * and script inputs. Exposed as window.__runeblade in dev, debug and preview builds only.
  */
 
+import { EMBER_FORGE_RUN } from '../content/gauntlet';
 import { createInputFrame, type InputFrame } from '../core/inputFrame';
 import type { WebGLRenderer } from 'pixi.js';
 import { ActorKind } from '../sim/actors';
@@ -31,6 +32,10 @@ export interface TestState {
   ultimate: number;
   loadout: string;
   audioReady: boolean;
+  /** Gauntlet: run phase, room, wave, enemies alive, kills; Battleground: phase, round, wins. */
+  run: { phase: number; room: number; wave: number; enemies: number; kills: number };
+  versus: { phase: number; round: number; wins: number[] };
+  fighters: number;
 }
 
 export interface TestHooks {
@@ -43,6 +48,12 @@ export interface TestHooks {
   advance(ms: number, frameMs?: number): void;
   /** Replaces device input with a fixed frame (null gives control back to the devices). */
   setInput(frame: Partial<Omit<InputFrame, 'tick'>> | null): void;
+  /** Gauntlet: removes every enemy and ends the room's waves, so the room clears. */
+  skipRoom(): void;
+  /** Restores the local fighter's health. */
+  heal(): void;
+  /** Starts a mode, as the menu does. */
+  startMode(mode: 'training' | 'gauntlet' | 'battleground'): void;
   /** Picks a training loadout by index (as the loadout button does). */
   setLoadout(index: number): void;
   /** Moves the local fighter (test setup only). */
@@ -58,7 +69,7 @@ declare global {
 }
 
 export function installTestHooks(ctx: DebugContext): TestHooks {
-  const { world, game, render, input, loop, raf, stats, audio, loadoutButton } = ctx;
+  const { world, game, render, input, loop, raf, stats, audio, loadoutButton, startMode } = ctx;
   let paused = false;
   let clock = 0;
   let hits = 0;
@@ -99,6 +110,21 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
         projectiles: Array.from(world.projectiles.alive).filter((v) => v === 1).length,
         ultimate: world.ultimate[0],
         loadout: world.playerLoadout[0].id,
+        run: {
+          phase: world.run.phase,
+          room: world.run.room,
+          wave: world.run.wave,
+          enemies: Array.from({ length: a.highWater }, (_, k) => k).filter(
+            (k) => a.alive[k] === 1 && a.kind[k] === ActorKind.Enemy,
+          ).length,
+          kills: world.run.kills,
+        },
+        versus: {
+          phase: world.versus.phase,
+          round: world.versus.round,
+          wins: Array.from(world.versus.wins),
+        },
+        fighters: Array.from(world.playerActor).filter((f) => f >= 0).length,
         audioReady: audio.ready,
       };
     },
@@ -135,6 +161,19 @@ export function installTestHooks(ctx: DebugContext): TestHooks {
       f.aim = frame.aim ?? 0;
       f.buttons = frame.buttons ?? 0;
       input.override = f;
+    },
+    startMode(mode) {
+      startMode(mode);
+    },
+    skipRoom() {
+      const a = world.actors;
+      for (let i = 0; i < a.highWater; i++) if (a.kind[i] === ActorKind.Enemy) a.alive[i] = 0;
+      world.run.pendingCount = 0;
+      world.run.wave = EMBER_FORGE_RUN[world.run.room].waves.length;
+    },
+    heal() {
+      const i = world.playerActor[0];
+      if (i >= 0) world.actors.hp[i] = world.actors.maxHp[i];
     },
     setLoadout(index) {
       loadoutButton.select(index);

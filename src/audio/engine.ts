@@ -7,9 +7,10 @@
 import { Rng } from '../core/rng';
 import { normalize } from './synth';
 import { RECIPES, type BusId, type Recipe, type SoundId } from './recipes';
+import { ARENA_RECIPES } from './arenaRecipes';
 import { SPELL_RECIPES } from './spellRecipes';
 
-const ALL_RECIPES: readonly Recipe[] = [...RECIPES, ...SPELL_RECIPES];
+const ALL_RECIPES: readonly Recipe[] = [...RECIPES, ...SPELL_RECIPES, ...ARENA_RECIPES];
 
 const SAMPLE_RATE = 44100;
 const MAX_VOICES = 32;

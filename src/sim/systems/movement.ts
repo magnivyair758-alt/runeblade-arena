@@ -8,6 +8,7 @@ import { Mod } from '../../content/boons';
 import { Species } from '../../content/enemies';
 import { BLADE_TEMPEST } from '../../content/spells';
 import { mod } from './damage';
+import { wallBang } from './defeat';
 import { STATUS } from '../../content/statuses';
 import { AXIS_MAX, type InputFrame } from '../../core/inputFrame';
 import { secondsToTicks, TUNING } from '../../content/tuning';
@@ -104,6 +105,10 @@ function playerInputTarget(
     case Action.Stagger:
       steer(a, i, 0, 0, dt, false);
       return;
+    case Action.Guard:
+      speed *= TUNING.guard.moveScale;
+      steer(a, i, mx * speed, my * speed, dt, mag > 0);
+      return;
     case Action.Cast:
       speed *= TUNING.cast.moveScale;
       steer(a, i, mx * speed, my * speed, dt, mag > 0);
@@ -162,7 +167,7 @@ function collideBlocks(world: World, a: ActorStore, i: number): void {
       a.vy[i] -= into * uy;
     }
     const kinto = a.kvx[i] * ux + a.kvy[i] * uy;
-    if (kinto < 0) {
+    if (kinto < 0 && !wallBang(world, i, a.x[i], a.y[i], 0, 0)) {
       a.kvx[i] -= kinto * ux;
       a.kvy[i] -= kinto * uy;
     }
@@ -232,12 +237,12 @@ export function stepMovement(
     if (x < r || x > width - r) {
       x = x < r ? r : width - r;
       a.vx[i] = 0;
-      a.kvx[i] = 0;
+      if (!wallBang(world, i, x, y, -1, 0)) a.kvx[i] = 0;
     }
     if (y < r || y > height - r) {
       y = y < r ? r : height - r;
       a.vy[i] = 0;
-      a.kvy[i] = 0;
+      if (!wallBang(world, i, x, y, 0, -1)) a.kvy[i] = 0;
     }
     a.x[i] = x;
     a.y[i] = y;

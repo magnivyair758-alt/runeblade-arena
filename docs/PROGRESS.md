@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 14 December 2026, end of Phase 2.
+Last updated: 15 December 2026, Phase 3 with Battleground.
 
 ## Done
 
@@ -80,19 +80,37 @@ Phase 2: Spells and reactions
 - tests: 106 unit tests (every reaction table-driven and played in the Training arena with real
   inputs; determinism with every loadout); e2e adds Ignition, Conduction, ultimate and touch cast.
 
+Phase 3: Enemies, the Ember Forge and the Battleground (with D-028 to D-031)
+
+- sim: 5 enemy species and the Cinderhulk boss, grid navigation (A*, flow field, line of sight),
+  attack tokens, telegraphs, the Gauntlet run (rooms, waves, director, boons), 36 boons (16
+  wired), lava, marks, meteors, rings and frost zones, barrels, blocks, braziers.
+- combat (TSB feel, D-030): 4-hit combo with launcher, flinch, wall-bang, guard and parry.
+- Battleground: 4-fighter free-for-all, rounds, bots with 4 difficulties.
+- presentation: baked enemy art, spawn portals, danger-red telegraphs, boss bar with phase
+  notches, room and round cards, boon cards, results screens, scoreboard, health bars over
+  rivals, knocked-out look, hurt flash, camera leans toward the boss; menu with the loadout chip
+  and a Menu button for touch.
+- sound: 17 new synthesized sounds (parry, block, wall impact, enemy voices, boss slam and roar,
+  meteors, room clear, boon, round, victory, defeat, hurt) with haptics.
+- tests: 120 unit tests incl. full bot runs of the Gauntlet; e2e adds menu, Gauntlet, boons,
+  Battleground and menu-button tests (42 e2e in all). Screenshots of menu (en/he), Gauntlet,
+  boons, boss, victory, Battleground (en/he) and phone reviewed.
+
 ## In progress
 
-Nothing. Waiting for "next" to start Phase 3.
+Working without stops (D-028): Phase 4 (art and audio pass) next.
 
-## Next: Phase 3
+## Next
 
-Enemies and the first biome: see docs/PLAN.md (SPEC §17).
+Phase 4 art and audio pass, then menus and saves (Phase 5): see docs/PLAN.md.
 
 ## Known issues and notes
 
 - Not yet tested on a real phone, desktop GPU or physical gamepad by a person: Phase 0 report asks
   for that check.
-- GitHub repository and Pages are not set up yet (needs the owner's GitHub account).
+- GitHub Pages is not enabled yet (Settings > Pages > Source: GitHub Actions), so the web build
+  is not deployed; the APK workflow works.
 - Headless CI renders WebGL in software, so frame rates there say nothing about real devices;
   `npm run bench` (Phase 4) will measure CPU budgets and real-device runs cover the GPU.
 - The decorative border is plain; it gets carved ornament in the Phase 4 art pass.
@@ -102,7 +120,8 @@ Enemies and the first biome: see docs/PLAN.md (SPEC §17).
   screenshots; they need a play test on a real phone and PC.
 - Statuses show on dummies; fighters do not show them yet (only dummies can be hit until
   enemies arrive in Phase 3). The weapon skill has no touch button yet (Arcane Staff only).
-- Runeblade's Parry skill (SPEC §5.1) waits for enemy projectiles in Phase 3.
+- 20 of the 36 boons are listed but not yet offered (their effects come with Phase 9 content).
+- Bots are good at spacing but do not yet guard or parry.
 - Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
   in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
   draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.

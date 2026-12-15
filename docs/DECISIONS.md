@@ -200,6 +200,51 @@ Each entry: the decision, the options considered and the reason. Newest last.
   where it points on release; releasing over the cancel zone (an X above the arc) cancels. Spells
   cast on release, so the press reaches the simulation as one frame with its aim.
 
+## D-028 Working without stops; The Strongest Battlegrounds as the feel reference
+
+- 15 December 2026, owner's request: do the remaining work in one go instead of stopping for
+  "next" after every phase, add what seems good, and take the feel of the Roblox game The
+  Strongest Battlegrounds (fast melee combos, knockback, block, awakening) but with spells.
+- Taken as a reference for feel only. No name, character, move, art, sound or UI of that game is
+  used; every name and asset here is original (SPEC rule on original IP still holds).
+- Phases still end with checks, e2e and reviewed screenshots and get committed; the report is
+  one combined report at the end.
+
+## D-029 Gauntlet, enemy AI and balance
+
+- Enemies: Husk (melee lunge), Slinger (ranged, leads its shots), Bulwark (frontal guard, broken
+  by heavy hits or from behind), Hexer (ground marks, flees), Sparkling (swarm, fuse), and the
+  Cinderhulk boss (3 phases, slams with shock rings, lava pools, meteors, forge vents that open a
+  2.2 s damage window, roars). Numbers in `content/enemies.ts`.
+- Navigation: 80-unit grid inflated by fighter radius; A* for single paths, one multi-source flow
+  field for swarms, line-of-sight checks for shooters. At most 2 enemies attack at once (attack
+  tokens), so crowds circle instead of stacking.
+- Ember Forge run: 3 rooms of 4-5 waves on a budget director (spends wave budget on the room's
+  species, next wave when few are left or the wave timer runs out), then the boss room; clearing
+  a room heals 25% and offers 3 boons out of 36 (16 wired now, the rest listed but not offered).
+- Balance from bot runs: an immortal bot clears every seed in about 5-6 minutes; human estimate
+  9-11 minutes. Slinger shots were softened and the boss raised to 5,200 health after runs.
+
+## D-030 TSB-style melee
+
+- Runeblade combo is 4 hits; the 4th is a launcher (knockback 720). Light hits make fighters
+  flinch for 0.22 s so combos connect.
+- Wall-bang: a body knocked into a wall or block at 520+ units per second takes 6 damage, is
+  stunned 0.35 s and bounces back at 35% speed.
+- Runeblade Guard (hold the skill button): blocks 80% of a hit within 80 degrees in front at 35%
+  move speed. Starting the guard within 0.18 s of a hit parries it instead: no damage, the
+  attacker staggers 0.9 s, projectiles reflect, heavy hit-stop and a bright ring.
+
+## D-031 Battleground and bots
+
+- Free-for-all of 4 fighters in the Forge Pit; last one standing takes the round; first to 3
+  rounds wins. Rounds reset the arena and fighters; knocked-out fighters stay as dim husks.
+- Bots (`game/bots.ts`) run outside the simulation and write ordinary input frames, so they work
+  the same offline and (later) as stand-ins online. Four difficulties by reaction time (180 ms to
+  90 ms). Bot names are invented (Ashwick, Vela, Thorne).
+- Modes start from a menu (Gauntlet, Battleground, Training); the game pauses behind it. A link
+  may name a mode (`?mode=gauntlet`), which tests and screenshots use.
+
 ## Pending
 
 - Phase 7: unreliable channel. Use a negotiated `RTCDataChannel` (`id: 7`, unordered,

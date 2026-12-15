@@ -5,6 +5,7 @@
 
 import type { Rng } from '../core/rng';
 import { chain, drive, envelope, filter, noise, osc, type Ctx } from './synth';
+import type { ArenaSoundId } from './arenaRecipes';
 import type { SpellSoundId } from './spellRecipes';
 
 export type SoundId =
@@ -16,7 +17,8 @@ export type SoundId =
   | 'footstep'
   | 'uiClick'
   | 'break'
-  | SpellSoundId;
+  | SpellSoundId
+  | ArenaSoundId;
 export type BusId = 'sfx' | 'ui' | 'ambience' | 'music';
 
 export interface Recipe {

@@ -13,6 +13,7 @@ import { Rng } from '../core/rng';
 import { ActorKind, ActorStore, TEAM_NEUTRAL } from './actors';
 import { NavGrid } from './nav';
 import { RunState } from './runState';
+import { VersusState } from './versusState';
 import { SpatialHash } from './collision';
 import { SimEventQueue } from './events';
 import { ProjectileStore } from './projectiles';
@@ -51,9 +52,11 @@ export class World {
   readonly rng: Rng;
   /** The current room's arena; the Gauntlet changes it between rooms (setArena). */
   arena: ArenaDef;
-  readonly training: boolean;
+  /** Training rules (props regrow, the ultimate charges itself); set by resetWorld. */
+  training: boolean;
   readonly nav = new NavGrid();
   readonly run = new RunState();
+  readonly versus = new VersusState();
   /** Attack tokens held on each player slot (SPEC §6.5). */
   readonly tokens: Uint8Array;
   /** Boon picks per slot: BOON_COUNT counts each. */
@@ -116,6 +119,7 @@ export class World {
     this.boonStacks = new Uint8Array(MAX_PLAYERS * BOON_COUNT);
     this.mods = new Float64Array(MAX_PLAYERS * MOD_COUNT);
     this.run.reset();
+    this.versus.reset();
     const margin = options.arena.wall;
     this.grid = new SpatialHash(
       -margin,
@@ -178,6 +182,32 @@ export function setArena(world: World, arena: ArenaDef): void {
     a.kvy[i] = 0;
     a.clearStatuses(i);
   }
+}
+
+/**
+ * Empties the world for a new mode or match: every actor, projectile, zone, buffer, meter, boon
+ * and run state goes; the arena is furnished again. Fighters must be spawned afterwards.
+ */
+export function resetWorld(world: World, arena: ArenaDef, training: boolean): void {
+  const a = world.actors;
+  for (let i = 0; i < a.highWater; i++) if (a.alive[i] === 1) a.despawn(i);
+  world.playerActor.fill(-1);
+  world.projectiles.alive.fill(0);
+  world.zones.alive.fill(0);
+  world.prevButtons.fill(0);
+  world.buffered.fill(0);
+  world.cooldowns.fill(0);
+  world.ultimate.fill(0);
+  world.tempest.fill(0);
+  world.tokens.fill(0);
+  world.boonStacks.fill(0);
+  world.mods.fill(0);
+  world.hitStop = 0;
+  world.run.reset();
+  world.versus.reset();
+  world.training = training;
+  world.arena = arena;
+  furnish(world);
 }
 
 /** Gives a player slot a new loadout; cooldowns reset (Training swaps freely). */

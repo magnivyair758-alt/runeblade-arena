@@ -29,7 +29,11 @@ export function watchConsole(page: Page, allow: readonly RegExp[] = []): Console
 
 /** Opens the game and waits until it has booted and rendered. */
 export async function openGame(page: Page, path = '/'): Promise<void> {
-  await page.goto(path);
+  // Straight into Training unless the test asks for something else (the menu opens otherwise).
+  const url = path.includes('mode=')
+    ? path
+    : `${path}${path.includes('?') ? '&' : '?'}mode=training`;
+  await page.goto(url);
   await page.waitForFunction(() => document.documentElement.dataset.ready === 'true', null, {
     timeout: 30_000,
   });

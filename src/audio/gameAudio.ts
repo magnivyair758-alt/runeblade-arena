@@ -9,8 +9,10 @@ import { SpellId } from '../content/spells';
 import { Reaction } from '../content/statuses';
 import type { Haptics } from '../platform/haptics';
 import { HAPTIC } from '../platform/haptics';
+import { ActorKind } from '../sim/actors';
 import { EventFlag, SimEventType, Status, type SimEvent } from '../sim/events';
 import type { World } from '../sim/world';
+import { playArenaEvent, playHurt } from './arenaAudio';
 import type { AudioEngine } from './engine';
 import type { SoundId } from './recipes';
 
@@ -93,6 +95,9 @@ export class GameAudio {
         const heavy = (e.flags & EventFlag.Heavy) !== 0;
         const sound = hitSound(e.element, heavy);
         if (sound) this.audio.play(sound, { pan, gainDb: e.flags & EventFlag.Reaction ? -4 : 0 });
+        if (e.target >= 0 && e.target === this.world.playerActor[0]) {
+          playHurt(this.audio, this.haptics, this.rumble, pan);
+        }
         if (heavy && e.element === Element.Physical) {
           this.haptics.vibrate(HAPTIC.heavyHitDealt);
           this.rumble(90, 0.7, 0.4);
@@ -100,7 +105,12 @@ export class GameAudio {
         break;
       }
       case SimEventType.Break:
-        this.audio.play('break', { pan });
+        this.audio.play(
+          this.world.actors.kind[e.target] === ActorKind.Enemy ? 'enemyDeath' : 'break',
+          {
+            pan,
+          },
+        );
         this.haptics.vibrate(HAPTIC.shatter);
         this.rumble(160, 1, 0.6);
         break;
@@ -136,6 +146,7 @@ export class GameAudio {
         if (e.amount === Status.Frozen) this.audio.play('iceHit', { pan, rate: 0.7 });
         break;
       default:
+        playArenaEvent(this.audio, this.haptics, this.rumble, this.world, e, pan);
         break;
     }
   }

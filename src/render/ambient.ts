@@ -51,6 +51,11 @@ export class AmbientMotes {
     }
   }
 
+  /** Changes the motes' colour (a new arena palette). */
+  recolor(tint: number): void {
+    for (const m of this.motes) m.sprite.tint = tint;
+  }
+
   update(timeS: number, dtS: number): void {
     const span = this.bottom - this.top;
     for (const m of this.motes) {
