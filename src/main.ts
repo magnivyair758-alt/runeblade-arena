@@ -37,10 +37,11 @@ import { updateMusic } from './game/musicScene';
 import { MusicPlayer } from './audio/music/player';
 import { Menu, type ModeId } from './ui/menu';
 import { DifficultyChip } from './ui/difficultyChip';
+import { makeChip } from './ui/chip';
 import { RunUi } from './ui/runUi';
 import { loadSettings, SettingsPanel } from './ui/settings';
 import { VersusUi } from './ui/versusUi';
-import { detectLanguage, onLanguageChange, setLanguage, t } from './ui/i18n';
+import { detectLanguage, setLanguage } from './ui/i18n';
 import { Shell } from './ui/shell';
 import { UpdateButton } from './ui/updateButton';
 
@@ -238,33 +239,13 @@ async function boot(): Promise<void> {
     },
     playSound,
   );
-  const settingsChip = document.createElement('button');
-  settingsChip.type = 'button';
-  settingsChip.className = 'chip';
-  settingsChip.dataset.uiControl = '';
-  settingsChip.dataset.testid = 'settings-button';
-  const labelSettingsChip = (): void => {
-    settingsChip.textContent = t('settings.open');
-  };
-  labelSettingsChip();
-  onLanguageChange(labelSettingsChip);
-  settingsChip.addEventListener('click', () => {
+  const settingsChip = makeChip('settings-button', 'settings.open', () => {
     playSound();
     settingsPanel.show();
   });
   menu.dock(settingsChip);
   // A Menu chip for touch and mouse (Escape does the same on a keyboard).
-  const menuChip = document.createElement('button');
-  menuChip.type = 'button';
-  menuChip.className = 'chip menu-chip';
-  menuChip.dataset.uiControl = '';
-  menuChip.dataset.testid = 'menu-button';
-  const labelMenuChip = (): void => {
-    menuChip.textContent = t('menu.open');
-  };
-  labelMenuChip();
-  onLanguageChange(labelMenuChip);
-  menuChip.addEventListener('click', () => {
+  const menuChip = makeChip('menu-button', 'menu.open', () => {
     playSound();
     openMenu(true);
   });
@@ -303,6 +284,15 @@ async function boot(): Promise<void> {
       undockLoadout();
     } else openMenu(true);
   });
+  window.__runebladeBack = () => {
+    if (settingsPanel.isOpen) {
+      settingsPanel.hide();
+      return true;
+    }
+    if (menu.isOpen) return false;
+    openMenu(true);
+    return true;
+  };
   const stats = new FrameStats();
   const mouse: ScreenPoint = { x: 0, y: 0 };
 

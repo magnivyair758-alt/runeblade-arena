@@ -104,6 +104,8 @@ Phase 4 (first part, D-032)
   intensity by game state, ducking (rendered after the first gesture); bot difficulty chip in
   the menu; launched fighters fly and tumble; 0.25x slow motion for 0.6 s on the last kill of a
   round or room.
+- Settings panel (music, sound, screen shake, vibration; saved); Android back button opens the
+  menu.
 
 ## In progress
 
@@ -132,7 +134,7 @@ Phase 4 art and audio pass, then menus and saves (Phase 5): see docs/PLAN.md.
 - Without WebGL, PixiJS falls back to its Canvas 2D renderer: Phase 0 runs fine there (checked
   in a WebGL-less viewer: about 56 fps, no errors), but meshes and filters from Phase 1 on will not
   draw. Phase 4: detect the canvas renderer, force the Low tier and tell the player.
-- Android: back button closes the app until the pause menu exists (Phase 5); haptics plugin in
-  Phase 8; store signing and Play listing in Phase 10.
+- Android: the back button opens the menu, closes panels, and from the menu sends the app to
+  the background; haptics plugin in Phase 8; store signing and Play listing in Phase 10.
 - A private preview page of this build exists (CSP-safe preview mode); GitHub Pages replaces it
   once a repository is set up.

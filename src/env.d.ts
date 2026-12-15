@@ -11,3 +11,11 @@ declare const __CSP_SAFE__: boolean;
 
 /** Side-effect import with no typings for its "import" condition: installs eval-free PixiJS paths. */
 declare module 'pixi.js/unsafe-eval';
+
+interface Window {
+  /**
+   * Android back button (MainActivity calls it): closes the open panel or opens the menu and
+   * returns true; false lets the app go to the background.
+   */
+  __runebladeBack?: () => boolean;
+}
