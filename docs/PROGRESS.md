@@ -109,7 +109,9 @@ Phase 4 (first part, D-032)
 
 ## In progress
 
-Working without stops (D-028): Phase 4 (art and audio pass) next.
+Phase 4 and 5 are partly done (rig, music, settings, back button). Not started: light map and
+post FX, quality tiers and the bench, saves and progression, tutorial, local multiplayer on one
+device, online play (Phase 7), PWA and desktop builds (Phase 8), more biomes (Phase 9).
 
 ## Next
 
