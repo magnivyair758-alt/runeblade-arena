@@ -1,0 +1,100 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Download MediaPipe hand model
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL --retry 5 --retry-delay 5 -o app/src/main/assets/hand_landmarker.task \
+            https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+          ls -la app/src/main/assets
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Spellcast.apk
+          ls -la Spellcast.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spellcast-${{ github.run_number }}
+          path: Spellcast.apk
+
+      - name: Write release notes
+        env:
+          # Same offset as VERSION_OFFSET in app/build.gradle.kts.
+          VC: ${{ github.run_number }}
+        run: |
+          VC=$((VC + 100))
+          # The app's self-updater reads the versionCode from these notes (the hidden marker
+          # first, then the visible line), so keep both lines exactly in this form.
+          {
+            echo "<!-- spellcast-version-code: ${VC} -->"
+            echo "## Spellcast 1.0.${VC}"
+            echo
+            echo "**versionCode: ${VC}**"
+            echo
+            echo "**versionName: 1.0.${VC}**"
+            echo
+            echo "### What's new"
+            git log -1 --pretty=%B | grep -v -E '^(Co-Authored-By|Claude-Session):'
+            echo
+            echo "Commit: \`${GITHUB_SHA::7}\`"
+            echo
+            echo "Download **Spellcast.apk** below and open it on your phone to install / update."
+          } > release_notes.md
+          cat release_notes.md
+
+      - name: Remove previous "latest" release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          git push origin :refs/tags/latest || true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: Spellcast (build ${{ github.run_number }})
+          body_path: release_notes.md
+          files: Spellcast.apk
+          make_latest: true
+          prerelease: false
