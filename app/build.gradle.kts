@@ -17,7 +17,8 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.spellcast.duel"
+        // Sigil Duel is its own app: installs next to the old Spellcast instead of over it.
+        applicationId = "com.sigilduel.game"
         minSdk = 26
         targetSdk = 35
         versionCode = runNumber
