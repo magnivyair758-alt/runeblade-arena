@@ -193,7 +193,7 @@ class UpdaterTest {
         u.check(manual = true)
         u.downloadAndVerify((u.state.value as UpdateState.Available).info)
         val s = u.state.value
-        assertTrue(s is UpdateState.Failed && s.message.contains("לא Spellcast"))
+        assertTrue(s is UpdateState.Failed && s.message.contains("לא קרב סמלים"))
         assertTrue(launched.isEmpty())
         assertTrue("the bad file is deleted", u.dir.list()!!.isEmpty())
 

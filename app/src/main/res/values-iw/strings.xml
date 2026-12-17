@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">"Spellcast"</string>
+    <string name="app_name">"קרב סמלים"</string>
     <string name="theme_back">"חזרה"</string>
     <string name="megagate_giant_s_gate">"💀 שער הענק"</string>
     <string name="megagate_locked_gate">"💀 שער נעול"</string>
@@ -249,7 +249,7 @@
     <string name="duelscreens_opponent">"יריב"</string>
     <string name="duelscreens_the_opponent_wants_another_round">"היריב רוצה עוד סיבוב!"</string>
     <string name="duelscreens_different_versions">"גרסאות שונות"</string>
-    <string name="duelscreens_the_two_phones_have_different_versio">"לשני הטלפונים יש גרסאות שונות של Spellcast. עדכנו את שניהם לגרסה האחרונה מעמוד ההורדה ונסו שוב."</string>
+    <string name="duelscreens_the_two_phones_have_different_versio">"לשני הטלפונים יש גרסאות שונות של קרב סמלים. עדכנו את שניהם לגרסה האחרונה מעמוד ההורדה ונסו שוב."</string>
     <string name="duelscreens_back_to_menu">"חזרה לתפריט"</string>
     <string name="duelscreens_x_left_the_game_for_a_moment_waiting">"%1$s יצא לרגע מהמשחק...\nממתין שיחזור"</string>
     <string name="duelscreens_disconnected">"החיבור נותק"</string>
@@ -448,7 +448,7 @@
     <string name="menuscreens_background_music">"מוזיקת רקע"</string>
     <string name="menuscreens_vibration">"רטט"</string>
     <string name="menuscreens_debug_mode_fps_latency">"מצב דיבאג (FPS, השהיה)"</string>
-    <string name="menuscreens_spellcast_version_x_build_x">"גרסה %1$s של Spellcast · בנייה %2$s"</string>
+    <string name="menuscreens_spellcast_version_x_build_x">"גרסה %1$s של קרב סמלים · בנייה %2$s"</string>
     <string name="menuscreens_language">"🌐 שפה · Language"</string>
     <string name="menuscreens_changing_the_language_restarts_the_g">"החלפת שפה מפעילה מחדש את המשחק · Changing the language restarts the game"</string>
     <string name="menuscreens_precision">"רמת דיוק"</string>
@@ -475,7 +475,7 @@
     <string name="permissions_open_app_settings">"פתח את הגדרות האפליקציה"</string>
     <string name="permissions_allow_permissions">"אשר הרשאות"</string>
     <string name="permissions_casting_spells_in_the_air">"הטלת לחשים באוויר"</string>
-    <string name="permissions_spellcast_uses_the_front_camera_to_r">"Spellcast משתמש במצלמה הקדמית כדי לזהות את כף היד שלך ולצייר סמלים קסומים באוויר.\n\nהתמונה מעובדת רק בתוך הטלפון – היא לא נשמרת ולא נשלחת לשום מקום."</string>
+    <string name="permissions_spellcast_uses_the_front_camera_to_r">"קרב סמלים משתמש במצלמה הקדמית כדי לזהות את כף היד שלך ולצייר סמלים קסומים באוויר.\n\nהתמונה מעובדת רק בתוך הטלפון – היא לא נשמרת ולא נשלחת לשום מקום."</string>
     <string name="permissions_allow_camera">"אפשר מצלמה"</string>
     <string name="permissions_play_with_touch">"שחק עם מגע"</string>
     <string name="permissions_the_camera_is_blocked">"המצלמה חסומה"</string>
@@ -546,7 +546,7 @@
     <string name="updatescreens_later">"אחר כך"</string>
     <string name="updatescreens_downloaded_x_x">"הורדו %1$s (%2$s%%)"</string>
     <string name="updatescreens_downloaded_x">"הורדו %1$s"</string>
-    <string name="updatescreens_to_update_android_needs_to_allow_spe">"כדי לעדכן, אנדרואיד צריך לאשר ל־Spellcast להתקין אפליקציות."</string>
+    <string name="updatescreens_to_update_android_needs_to_allow_spe">"כדי לעדכן, אנדרואיד צריך לאשר ל־קרב סמלים להתקין אפליקציות."</string>
     <string name="updatescreens_1_tap_the_open_settings_button_below">"1. לחץ על הכפתור \"פתח הגדרות\" למטה.\n"</string>
     <string name="updatescreens_2_turn_on_the_allow_from_this_source">"2. הפעל את המתג \"אפשר מהמקור הזה\" (בחלק מהטלפונים: \"התר התקנה ממקור זה\").\n"</string>
     <string name="updatescreens_3_come_back_to_the_game_back_button">"3. חזור למשחק (כפתור החזרה) – ההתקנה תמשיך לבד."</string>
@@ -572,7 +572,7 @@
     <string name="updater_the_downloaded_file_is_empty">"הקובץ שהורד ריק."</string>
     <string name="updater_the_downloaded_file_is_incomplete">"הקובץ שהורד לא שלם."</string>
     <string name="updater_the_downloaded_file_is_corrupted">"הקובץ שהורד פגום."</string>
-    <string name="updater_the_downloaded_file_isn_t_spellcast">"הקובץ שהורד הוא לא Spellcast."</string>
+    <string name="updater_the_downloaded_file_isn_t_spellcast">"הקובץ שהורד הוא לא קרב סמלים."</string>
     <string name="updater_the_downloaded_file_isn_t_a_newer_ve">"הקובץ שהורד הוא לא גרסה חדשה יותר."</string>
     <string name="updater_the_downloaded_file_s_signature_does">"חתימת הקובץ שהורד לא תואמת."</string>
     <string name="spell_fire">"אש"</string>
@@ -3055,8 +3055,8 @@
     <string name="spellrecognizer_x_isn_t_in_your_loadout">"%1$s לא בערכה שלך"</string>
     <string name="spellrecognizer_between_x_and_x_draw_more_clearly">"בין %1$s ל%2$s – צייר ברור יותר"</string>
     <string name="spellrecognizer_almost_x_x">"כמעט! %1$s%% %2$s"</string>
-    <string name="net_you_need_update">"הגרסה שלך של Spellcast ישנה מזו של %1$s. עדכנו כדי לשחק יחד."</string>
-    <string name="net_peer_needs_update">"בטלפון של %1$s מותקנת גרסה ישנה יותר של Spellcast. כדי לשחק יחד, עדכנו אותה בטלפון ההוא (הגדרות ← עדכונים)."</string>
+    <string name="net_you_need_update">"הגרסה שלך של קרב סמלים ישנה מזו של %1$s. עדכנו כדי לשחק יחד."</string>
+    <string name="net_peer_needs_update">"בטלפון של %1$s מותקנת גרסה ישנה יותר של קרב סמלים. כדי לשחק יחד, עדכנו אותה בטלפון ההוא (הגדרות ← עדכונים)."</string>
     <string name="net_versions_line">"הגרסה שלך: %1$s · הגרסה של %2$s: %3$s"</string>
     <string name="net_unknown_build">"ישנה"</string>
     <string name="net_check_update">"בדוק עדכון"</string>

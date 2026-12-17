@@ -106,7 +106,7 @@ fun SplashScreen(onDone: () -> Unit) {
                     com.spellcast.duel.fx.RuneArt.draw(nc, Spell.METEOR, size.width / 2, size.height / 2, size.width * 0.7f, 0xFF7FF3FF.toInt(), size.width * 0.03f, rune.value)
                 }
             }
-            Text("Spellcast", style = glowStyle(Palette.cyan, 52), modifier = Modifier.alpha(title.value).scale(0.8f + 0.2f * title.value))
+            Text(tr(R.string.app_name), style = glowStyle(Palette.cyan, 52), modifier = Modifier.alpha(title.value).scale(0.8f + 0.2f * title.value))
             Text(tr(R.string.menuscreens_wizard_duel), style = glowStyle(Palette.violet, 22, FontWeight.Bold), modifier = Modifier.alpha(title.value))
         }
     }

@@ -336,7 +336,7 @@ fun MenuScreen(profile: Profile, nav: Navigator) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(30.dp))
-            TitleText("Spellcast", Palette.cyan, 34)
+            TitleText(tr(R.string.app_name), Palette.cyan, 34)
             Spacer(Modifier.height(10.dp))
             PlayerHeader(profile) { nav.push(Screen.ProfileEdit(firstTime = false)) }
             Spacer(Modifier.height(18.dp))

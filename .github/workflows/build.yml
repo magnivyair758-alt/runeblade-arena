@@ -48,7 +48,8 @@ jobs:
       - name: Rename APK
         run: |
           cp app/build/outputs/apk/release/app-release.apk Spellcast.apk
-          ls -la Spellcast.apk
+          cp Spellcast.apk Sigil-Duel.apk
+          ls -la Spellcast.apk Sigil-Duel.apk
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
@@ -77,7 +78,7 @@ jobs:
             echo
             echo "Commit: \`${GITHUB_SHA::7}\`"
             echo
-            echo "Download **Spellcast.apk** below and open it on your phone to install / update."
+            echo "Download **Sigil-Duel.apk** below and open it on your phone to install / update."
           } > release_notes.md
           cat release_notes.md
 
@@ -93,8 +94,10 @@ jobs:
         with:
           tag_name: latest
           target_commitish: ${{ github.sha }}
-          name: Spellcast (build ${{ github.run_number }})
+          name: Sigil Duel – קרב סמלים (build ${{ github.run_number }})
           body_path: release_notes.md
-          files: Spellcast.apk
+          files: |
+            Sigil-Duel.apk
+            Spellcast.apk
           make_latest: true
           prerelease: false
